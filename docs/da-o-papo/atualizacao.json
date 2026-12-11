@@ -1,5 +1,6 @@
 {
-  "versao": "0.10.0",
-  "codigo": 12,
-  "apk": "https://github.com/luizflaviomatias/apps/releases/download/da-o-papo-v0.10.0/da-o-papo.apk"
+  "versao": "0.11.0",
+  "codigo": 13,
+  "apk": "https://github.com/luizflaviomatias/apps/releases/download/da-o-papo-v0.11.0/da-o-papo.apk",
+  "novidades": "Troca de celular sem perder nada: com o Backup do Google ligado, conversas, ajustes e assinatura voltam sozinhos (a Política de Privacidade foi atualizada por isso). E o aviso de versão nova agora mostra o que mudou."
 }

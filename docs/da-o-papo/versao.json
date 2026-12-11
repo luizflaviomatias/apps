@@ -1,15 +1,16 @@
 {
   "formato": 1,
   "app": "da-o-papo",
-  "versao": "0.10.0",
-  "publicadaEm": "2026-12-11T21:42:03Z",
-  "fonteSha256": "bd1b5114aa7f00595fab904a6913e8be94594e7311c2bded7f218db511e36914",
+  "versao": "0.11.0",
+  "publicadaEm": "2026-12-11T22:11:50Z",
+  "fonteSha256": "eeb1aee9e0a68a61b4c2aa264e4eac0b68e4a45c7d033628deed5548471e0e20",
+  "novidades": "Troca de celular sem perder nada: com o Backup do Google ligado, conversas, ajustes e assinatura voltam sozinhos (a Política de Privacidade foi atualizada por isso). E o aviso de versão nova agora mostra o que mudou.",
   "android": {
-    "versao": "0.10.0",
-    "codigo": 12,
-    "versaoMinima": "0.10.0",
-    "sha256": "873cbdbd1cc0e12efbb4c95560f30d81e018c68af959c23e4bb85411093f949c",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/da-o-papo-v0.10.0/da-o-papo.apk",
+    "versao": "0.11.0",
+    "codigo": 13,
+    "versaoMinima": "0.11.0",
+    "sha256": "f2a5c4cd44de2962062bcb3cf3b76e768e45a67077dc6b5dd4525e4d8e382efd",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/da-o-papo-v0.11.0/da-o-papo.apk",
     "tamanho": 9661798
   }
 }
