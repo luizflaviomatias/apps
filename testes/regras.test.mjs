@@ -49,6 +49,22 @@ test('o mínimo do APK é opcional, mas não pode passar da versão do próprio 
   assert.throws(() => validarVersaoDoApp(comMinimo, 'contacerta'), /android.versaoMinima/);
 });
 
+test('as novidades são opcionais, mas precisam ser um texto curto', () => {
+  assert.doesNotThrow(() => validarVersaoDoApp({ ...versaoContaCerta(), novidades: 'Backup na conta Google.' }, 'contacerta'));
+  for (const novidades of ['', '   ', 42, 'a'.repeat(401)]) {
+    assert.throws(() => validarVersaoDoApp({ ...versaoContaCerta(), novidades }, 'contacerta'), /novidades/, String(novidades).slice(0, 10));
+  }
+});
+
+test('as novidades vão para o versao.json público, sem espaço sobrando', () => {
+  const publica = montarVersaoPublica(
+    { app: 'da-o-papo', versao: '0.11.0', novidades: '  Backup.  ', android: { versao: '0.11.0', codigo: 13, sha256: sha('a') } },
+    { android: { url: 'U', tamanho: 1 } },
+    { publicadaEm: 'x', fonteSha256: sha('f') },
+  );
+  assert.equal(publica.novidades, 'Backup.');
+});
+
 test('sem mínimo, o APK anunciado vale como mínimo', () => {
   const publica = montarVersaoPublica(
     { app: 'da-o-papo', versao: '0.4.0', android: { versao: '0.4.0', codigo: 4, sha256: sha('a') } },
@@ -105,6 +121,7 @@ test('cada app ganha o anúncio de atualização no formato que já sabe ler', (
   assert.deepEqual(montarAnuncioDoApp(radiestesiapro), { versao: '2.0.1', pacote: 'W', sha256: sha('c'), versaoMinimaDoApk: '2.0.0', apk: 'R' });
   const daOPapo = { app: 'da-o-papo', versao: '0.4.0', android: { versao: '0.4.0', codigo: 4, url: 'A' } };
   assert.deepEqual(montarAnuncioDoApp(daOPapo), { versao: '0.4.0', codigo: 4, apk: 'A' });
+  assert.deepEqual(montarAnuncioDoApp({ ...daOPapo, novidades: 'Backup.' }), { versao: '0.4.0', codigo: 4, apk: 'A', novidades: 'Backup.' });
   assert.equal(montarAnuncioDoApp({ app: 'outro' }), undefined);
 });
 

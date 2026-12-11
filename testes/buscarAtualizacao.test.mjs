@@ -49,8 +49,8 @@ function siteFalso(versaoPublicada) {
 
 const APK = Buffer.from('apk de verdade');
 
-function daOPapo(versao = '0.5.0', { sha256 = sha256De(APK) } = {}) {
-  const versaoJson = { formato: 1, app: 'da-o-papo', versao,
+function daOPapo(versao = '0.5.0', { sha256 = sha256De(APK), novidades } = {}) {
+  const versaoJson = { formato: 1, app: 'da-o-papo', versao, novidades,
     android: { versao, codigo: 5, etiqueta: `v${versao}`, arquivo: 'da-o-papo.apk', sha256 } };
   const fonte = githubFalso();
   fonte.novo(`v${versao}`, { 'da-o-papo.apk': APK, 'versao.json': JSON.stringify(versaoJson) });
@@ -72,6 +72,13 @@ test('versão nova: copia o APK, escreve versao.json público e o anúncio do ap
   assert.equal(site.arquivos['da-o-papo/versao.json'].android.url, url);
   assert.equal(site.arquivos['da-o-papo/versao.json'].android.tamanho, APK.length);
   assert.deepEqual(site.arquivos['da-o-papo/atualizacao.json'], { versao: '0.5.0', codigo: 5, apk: url });
+});
+
+test('as novidades do app chegam ao anúncio que a faixa do Dá o Papo lê', async () => {
+  const site = siteFalso({ versao: '0.4.0' });
+  await buscarAtualizacao({ app: 'da-o-papo', repositorio: 'eu/da-o-papo' }, dependencias(daOPapo('0.5.0', { novidades: 'Backup na conta Google.' }), githubFalso(), site));
+  assert.equal(site.arquivos['da-o-papo/versao.json'].novidades, 'Backup na conta Google.');
+  assert.equal(site.arquivos['da-o-papo/atualizacao.json'].novidades, 'Backup na conta Google.');
 });
 
 test('versão e versao.json iguais aos publicados: não mexe em nada', async () => {

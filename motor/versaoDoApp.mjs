@@ -7,6 +7,8 @@ const SHA256_EM_HEXADECIMAL = /^[0-9a-f]{64}$/;
 // Etiqueta e arquivo viram parte de um caminho: nada de "/", "..", espaço ou caractere estranho.
 const NOME_SEGURO = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const TIPOS_DE_IOS = new Set(['pwa', 'testflight', 'appstore']);
+/** As novidades aparecem no aviso de versão nova do app: texto curto, sem quebrar a tela. */
+export const LIMITE_DAS_NOVIDADES = 400;
 
 export class ErroVersaoDoAppInvalida extends Error {
   constructor(app, motivo) {
@@ -40,7 +42,12 @@ export function validarVersaoDoApp(dados, appEsperado) {
   }
   if (dados.web) conferirArquivo('web');
   if (dados.ios && !TIPOS_DE_IOS.has(dados.ios.tipo)) falhar(`ios.tipo "${dados.ios.tipo}"`);
+  if (dados.novidades !== undefined && !saoNovidadesValidas(dados.novidades)) falhar(`novidades (texto de 1 a ${LIMITE_DAS_NOVIDADES} caracteres)`);
   return dados;
+}
+
+function saoNovidadesValidas(novidades) {
+  return typeof novidades === 'string' && novidades.trim().length > 0 && novidades.length <= LIMITE_DAS_NOVIDADES;
 }
 
 const versaoDaEtiqueta = (etiqueta) => String(etiqueta).replace(/^v/, '');

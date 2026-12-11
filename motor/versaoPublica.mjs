@@ -12,6 +12,7 @@ export const etiquetaPublica = (app, etiquetaDoApp) => `${app}-${etiquetaDoApp}`
  */
 export function montarVersaoPublica(versaoDoApp, arquivos, { urlDoAppWeb, publicadaEm, fonteSha256 }) {
   const publica = { formato: 1, app: versaoDoApp.app, versao: versaoDoApp.versao, publicadaEm, fonteSha256 };
+  if (versaoDoApp.novidades !== undefined) publica.novidades = versaoDoApp.novidades.trim();
   if (versaoDoApp.android) {
     const { versao, codigo, versaoMinima = versao, sha256 } = versaoDoApp.android;
     publica.android = { versao, codigo, versaoMinima, sha256, url: arquivos.android.url, tamanho: arquivos.android.tamanho };
@@ -38,7 +39,12 @@ const anuncioDePacoteWebEApk = (publica) => ({
 });
 
 const ANUNCIOS_DOS_APPS = {
-  'da-o-papo': (publica) => ({ versao: publica.android.versao, codigo: publica.android.codigo, apk: publica.android.url }),
+  'da-o-papo': (publica) => ({
+    versao: publica.android.versao,
+    codigo: publica.android.codigo,
+    apk: publica.android.url,
+    ...(publica.novidades && { novidades: publica.novidades }),
+  }),
   contacerta: anuncioDePacoteWebEApk,
   radiestesiapro: anuncioDePacoteWebEApk,
 };
