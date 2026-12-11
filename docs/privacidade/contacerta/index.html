@@ -12,9 +12,10 @@
   <main>
     <p class="voltar"><a href="../../contacerta/">← ContaCerta</a></p>
     <h1>Política de Privacidade do ContaCerta</h1>
-    <p class="sub">Atualizada em 19 de novembro de 2026</p>
+    <p class="sub">Atualizada em 11 de dezembro de 2026</p>
 
-    <p class="destaque"><b>Resumo:</b> o ContaCerta não pede nome, CPF nem senha, e os seus lançamentos ficam só no seu aparelho: não vão para nenhum servidor.
+    <p class="destaque"><b>Resumo:</b> o ContaCerta não pede nome, CPF nem senha, e os seus lançamentos ficam no seu aparelho: não vão para nenhum servidor nosso.
+      No Android, se o Backup do Google estiver ligado no celular, uma cópia deles vai para o backup da <b>sua</b> conta Google, para voltar num celular novo.
       Para cobrar a assinatura, a Stripe recebe os dados do pagamento, e nós guardamos só o código do aparelho e até quando está pago.
       Não usamos anúncios, não vendemos dados e não rastreamos você.</p>
 
@@ -27,9 +28,15 @@
       <tr><th>Dado</th><th>Para quê</th><th>Onde fica</th></tr>
       <tr><td><b>Pagamento:</b> nome, e-mail, país e cartão (ou, no Pix, os dados que o Pix exige para a cobrança, como CPF e banco) informados na hora de assinar</td><td>Cobrar a assinatura, enviar recibos e permitir cancelar</td><td>Na Stripe e, no Pix, também no seu banco. Nós vemos nome, e-mail, valores e situação da assinatura, mas <b>nunca</b> o número do cartão nem os dados da conta no banco</td></tr>
       <tr><td><b>Código do aparelho:</b> um código aleatório criado quando o app é instalado</td><td>Ligar a assinatura ao aparelho e liberar o app</td><td>No aparelho e no emissor de licenças (Cloudflare), junto com o número da assinatura e a data até quando está pago</td></tr>
-      <tr><td><b>Lançamentos:</b> recebimentos, gastos, categorias e contas</td><td>O funcionamento do app</td><td>Só no seu aparelho ou navegador (versão para iPhone). Não são enviados para nenhum servidor</td></tr>
+      <tr><td><b>Lançamentos:</b> recebimentos, gastos, categorias, contas, tarefas e preferências</td><td>O funcionamento do app</td><td>No seu aparelho ou navegador (versão para iPhone). Não são enviados para nenhum servidor nosso</td></tr>
+      <tr><td><b>Backup no Android:</b> uma cópia dos lançamentos, tarefas e preferências e, à parte, o código do aparelho e a licença da assinatura</td><td>Trazer os dados e a assinatura de volta quando você instala o app num celular novo ou reinstala o app</td><td>Numa pasta interna do app no celular e, se o Backup do Google estiver ligado, no backup da sua conta Google. Nós não temos acesso a essa cópia</td></tr>
       <tr><td><b>Registros técnicos:</b> endereço IP, horário e tipo de pedido</td><td>Segurança e correção de falhas</td><td>Nos serviços que hospedam o app (Cloudflare e GitHub), por pouco tempo</td></tr>
     </table>
+    <p><b>Backup do Google (Android):</b> o app grava sozinho, numa pasta interna, um arquivo de backup depois das mudanças.
+      Se o Backup do Google estiver ligado no seu celular, o Android leva esse arquivo para o backup da sua conta Google, e o Google guarda essa cópia sob as regras dele
+      (<a href="https://policies.google.com/privacy">Política de Privacidade do Google</a>). É você quem liga ou desliga, em <b>Configurações do Android → Google → Backup</b>;
+      desligado, nada vai para a conta. O app também deixa você <b>exportar</b> um arquivo de backup (menu ☰ → Backup); esse arquivo não leva o código do aparelho nem a licença
+      e fica onde você escolher guardá-lo ou enviá-lo, sob a sua responsabilidade.</p>
     <p>Para ver se há versão nova, o app consulta a página de atualizações no GitHub, que recebe o endereço IP como em qualquer acesso a um site.
       O app não usa ferramentas de anúncio, de análise de comportamento nem cookies de rastreamento.</p>
 
@@ -47,6 +54,7 @@
       <li><b>Cloudflare</b>: emissor de licenças (código do aparelho e situação da assinatura).</li>
       <li><b>GitHub</b>: página do app, versão para iPhone, downloads e avisos de atualização.</li>
     </ul>
+    <p>O backup do Android não é um compartilhamento conosco: a cópia vai da sua conta para a sua conta, pelo Backup do Google que você controla no celular.</p>
     <p>Esses serviços podem guardar dados fora do Brasil, principalmente nos Estados Unidos. Essa transferência é feita para cumprir o contrato com você e com empresas que adotam proteções reconhecidas (art. 33 da LGPD).
       Não vendemos nem alugamos dados, e só os entregamos a autoridades quando a lei obriga.</p>
 
@@ -55,6 +63,7 @@
       <li>Dados da assinatura (código do aparelho, número da assinatura e período pago): enquanto a assinatura existir e, depois, pelo prazo necessário para cumprir obrigações legais e resolver eventuais disputas.</li>
       <li>Registros de pagamento na Stripe: pelo prazo que a lei e as regras de pagamento exigem.</li>
       <li>Lançamentos no aparelho: até você apagá-los, limpar os dados do navegador ou desinstalar o app.</li>
+      <li>Cópia no backup da sua conta Google: pelo prazo e pelas regras do Google; você pode apagá-la pelas configurações de backup da sua conta Google ou do Android.</li>
     </ul>
 
     <h2 id="direitos">6. Seus direitos</h2>
