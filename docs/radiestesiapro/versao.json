@@ -1,20 +1,20 @@
 {
   "formato": 1,
   "app": "radiestesiapro",
-  "versao": "2.2.1",
-  "publicadaEm": "2026-11-29T22:56:26Z",
-  "fonteSha256": "30042693342690bfb36fa87e10ca0664990cb1f6a6675b3d73ae1030e66ea454",
+  "versao": "2.3.0",
+  "publicadaEm": "2026-12-11T21:57:02Z",
+  "fonteSha256": "363892b56cbda11413fc9c003f9b055f00acf20b017c7dd112cb1438a3568aba",
   "android": {
-    "versao": "2.2.1",
-    "codigo": 20201,
-    "versaoMinima": "2.1.0",
-    "sha256": "386910331d1608852afdd1a74e2bb426cf62131d026302b7bcf4e27e051012f2",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/radiestesiapro-v2.2.1-apk/RadiestesiaPro-2.2.1.apk",
-    "tamanho": 9320508
+    "versao": "2.3.0",
+    "codigo": 20300,
+    "versaoMinima": "2.3.0",
+    "sha256": "0672f6ad43c32a3572ea795eae5a7e5ff8ba53e6814bedfe6303687e6a305c7e",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/radiestesiapro-v2.3.0-apk/RadiestesiaPro-2.3.0.apk",
+    "tamanho": 9330062
   },
   "web": {
-    "sha256": "92481d785d16b6ea2da09bff129d32bffc84afc0aef61eaf7a3acbbcd41dbd74",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/radiestesiapro-v2.2.1/RadiestesiaPro-web-2.2.1.zip",
-    "tamanho": 892167
+    "sha256": "dabaa4c882ebad985d7ce00d7f192fb7f79c6389084c4aa7ce27df0fbef460ab",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/radiestesiapro-v2.3.0/RadiestesiaPro-web-2.3.0.zip",
+    "tamanho": 900348
   }
 }
