@@ -59,6 +59,13 @@
       <div id="seletor-mes" class="cartao seletor-mes"></div>
       <div class="cabecalho-mes">
         <h2 id="titulo-mes" class="cabecalho-mes__titulo"></h2>
+        <button id="botao-tarefas" class="botao-tarefas" type="button"
+                aria-label="Abrir a lista de tarefas (TO DO)" title="Abrir a lista de tarefas (TO DO)"
+                data-i18n-aria="tarefas.abrir" data-i18n-title="tarefas.abrir">
+          <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 6 1.5 1.5L8 5"/><path d="m4 12 1.5 1.5L8 11"/><path d="m4 18 1.5 1.5L8 17"/><path d="M11 6h9M11 12h9M11 18h9"/></svg>
+          <span data-i18n="tarefas.titulo">TO DO</span>
+          <span id="contador-tarefas" class="botao-tarefas__contador" hidden></span>
+        </button>
         <button id="botao-copiar-mes" class="botao-icone botao-copiar" type="button"
                 aria-label="Copiar este mês para os meses seguintes" title="Copiar este mês para os meses seguintes"
                 data-i18n-aria="mes.copiar" data-i18n-title="mes.copiar">
@@ -169,14 +176,6 @@
           <button type="button" data-preferencia="moeda" data-valor="EUR" aria-pressed="false"><strong>€</strong><small data-i18n="moeda.EUR">Euro</small></button>
           <button type="button" data-preferencia="moeda" data-valor="USD" aria-pressed="false"><strong>US$</strong><small data-i18n="moeda.USD">Dólar</small></button>
         </div>
-      </div>
-      <div class="preferencia" role="group" aria-labelledby="rotulo-aba-tarefas">
-        <span class="preferencia__rotulo" id="rotulo-aba-tarefas" data-i18n="preferencias.abaDeTarefas">Aba TO DO na tela principal</span>
-        <div class="escolhas">
-          <button type="button" data-preferencia="abaDeTarefas" data-valor="exibida" aria-pressed="false"><span data-i18n="preferencias.abaDeTarefas.exibida">Exibir</span></button>
-          <button type="button" data-preferencia="abaDeTarefas" data-valor="oculta" aria-pressed="false"><span data-i18n="preferencias.abaDeTarefas.oculta">Ocultar</span></button>
-        </div>
-        <p class="preferencia__explicacao" data-i18n="preferencias.abaDeTarefas.explicacao"></p>
       </div>
       <div class="preferencia" id="preferencia-avisos" role="group" aria-labelledby="rotulo-avisos" hidden>
         <span class="preferencia__rotulo" id="rotulo-avisos" data-i18n="preferencias.avisos">Avisos no celular</span>

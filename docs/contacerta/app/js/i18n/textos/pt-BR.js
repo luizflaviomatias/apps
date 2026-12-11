@@ -266,6 +266,7 @@ export default {
 
   'menu.tarefas': 'TO DO',
   'tarefas.titulo': 'TO DO',
+  'tarefas.abrir': 'Abrir a lista de tarefas (TO DO)',
   'tarefas.lista': 'Tarefas',
   'tarefas.pendentes': { one: '{n} pendente', other: '{n} pendentes' },
   'tarefas.feitas': { one: '{n} feita', other: '{n} feitas' },
@@ -293,8 +294,4 @@ export default {
   'dolar.rotulo': 'Cotação do dólar',
   'dolar.abertura': 'Abertura · {data}, {hora}',
   'dolar.fechamento': 'Fechamento · {data}, {hora}',
-  'preferencias.abaDeTarefas': 'Aba TO DO na tela principal',
-  'preferencias.abaDeTarefas.exibida': 'Exibir',
-  'preferencias.abaDeTarefas.oculta': 'Ocultar',
-  'preferencias.abaDeTarefas.explicacao': 'Oculta, a lista continua salva e abre pelo menu.',
 };

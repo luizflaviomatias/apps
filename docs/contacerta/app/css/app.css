@@ -183,9 +183,19 @@ button:disabled { cursor: default; }
   background: var(--destaque); color: var(--sobre-destaque); box-shadow: 0 2px 8px rgb(0 0 0 / .2); font-weight: 800;
 }
 
-/* Título do mês aberto + copiar */
-.cabecalho-mes { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 12px; }
-.cabecalho-mes__titulo { margin: 0; font-size: 1.4rem; letter-spacing: -.01em; }
+/* Título do mês aberto + TO DO + copiar */
+.cabecalho-mes { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.cabecalho-mes__titulo { margin: 0 auto 0 0; font-size: 1.4rem; letter-spacing: -.01em; }
+.botao-tarefas {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 4px 10px;
+  border: 1.5px solid var(--roxo-texto); border-radius: 999px; background: var(--superficie); color: var(--roxo-texto);
+  font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer;
+}
+.botao-tarefas .icone { width: 16px; height: 16px; }
+.botao-tarefas__contador {
+  min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--roxo-texto); color: var(--superficie);
+  font-size: .72rem; line-height: 18px; text-align: center;
+}
 .botao-copiar {
   border: 1.5px solid var(--roxo-texto); background: var(--superficie); color: var(--roxo-texto);
 }
@@ -305,9 +315,6 @@ button:disabled { cursor: default; }
 }
 
 /* Lista de tarefas (TO DO): mesma caixa, risco e cores dos gastos pagos */
-.abas-quinzena--com-tarefas { grid-template-columns: minmax(78px, auto); grid-auto-flow: column; grid-auto-columns: 1fr; }
-.abas-quinzena--com-tarefas .aba-quinzena__saldo { font-size: .78rem; white-space: nowrap; }
-.aba-quinzena--tarefas { padding-inline: 10px; }
 .grupo--tarefa h4 { color: var(--roxo-texto); }
 .filtro-tarefas { margin-top: 12px; }
 .filtro-tarefas button { min-height: 40px; }

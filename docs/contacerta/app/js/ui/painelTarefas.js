@@ -6,11 +6,10 @@ import { ICONE } from './icones.js';
 
 /**
  * Lista de tarefas (TO DO): campo para incluir, pendentes em cima e feitas embaixo, riscadas, com o dia em que foram feitas.
- * A mesma lista aparece na aba da tela do mês e na tela própria aberta pelo menu (uma instância para cada lugar).
- * As classes são próprias (`campo-tarefa`, `campo-feita`), para não se confundirem com as dos lançamentos
- * quando a lista está dentro da grade do mês.
+ * Fica na tela TO DO, aberta pelo menu ou pelo botão TO DO da tela do mês.
+ * As classes são próprias (`campo-tarefa`, `campo-feita`), para não se confundirem com as dos lançamentos.
  * Quando `renderizar` recebe a `situacao`, aparece o filtro Todas / Abertas / Feitas e a escolha vai para `aoFiltrar`.
- * Nos dois lugares há o filtro de categoria Todas / Pessoal / Profissional, cuja escolha vai para `aoFiltrarCategoria`.
+ * Sempre há o filtro de categoria Todas / Pessoal / Profissional, cuja escolha vai para `aoFiltrarCategoria`.
  */
 export function criarPainelTarefas(container, {
   local, aoIncluir, aoRenomear, aoTrocarCategoria, aoMarcarComoFeita, aoExcluir, aoFiltrar, aoFiltrarCategoria,

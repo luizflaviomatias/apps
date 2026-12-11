@@ -266,6 +266,7 @@ export default {
 
   'menu.tarefas': 'TO DO',
   'tarefas.titulo': 'TO DO',
+  'tarefas.abrir': 'Open the task list (TO DO)',
   'tarefas.lista': 'Tasks',
   'tarefas.pendentes': { one: '{n} pending', other: '{n} pending' },
   'tarefas.feitas': { one: '{n} done', other: '{n} done' },
@@ -293,8 +294,4 @@ export default {
   'dolar.rotulo': 'US dollar rate',
   'dolar.abertura': 'Open · {data}, {hora}',
   'dolar.fechamento': 'Close · {data}, {hora}',
-  'preferencias.abaDeTarefas': 'TO DO tab on the main screen',
-  'preferencias.abaDeTarefas.exibida': 'Show',
-  'preferencias.abaDeTarefas.oculta': 'Hide',
-  'preferencias.abaDeTarefas.explicacao': 'When hidden, the list stays saved and opens from the menu.',
 };

@@ -12,7 +12,7 @@ import { criarAvisoDispensado } from './dados/avisoDispensado.js';
 import { criarBuscaDaCotacao, criarBuscaNaAwesomeApi, criarCotacaoDoDolar } from './dados/cotacaoDoDolar.js';
 import { criarAnoConformePlanilha } from './dados/modeloPlanilha.js';
 import {
-  ABA_DE_TAREFAS, AVISOS, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias,
+  AVISOS, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias,
 } from './dados/preferencias.js';
 import { criarRepositorioOrcamento } from './dados/repositorioOrcamento.js';
 import { criarRepositorioTarefas } from './dados/repositorioTarefas.js';
@@ -21,7 +21,7 @@ import { resumirContasAPagar, vencimentosDoDia } from './dominio/contasAPagar.js
 import { resumirEvolucaoDosGastos } from './dominio/evolucaoDeGastos.js';
 import { resumirGastosPorCategoria } from './dominio/gastosPorCategoria.js';
 import { MODO, deslocarMes, periodoDoDia, resumirAno, totalizar } from './dominio/orcamento.js';
-import { SITUACAO_DA_TAREFA, TODAS_AS_CATEGORIAS, organizarTarefas, tarefasDoMes } from './dominio/tarefas.js';
+import { SITUACAO_DA_TAREFA, TODAS_AS_CATEGORIAS, organizarTarefas } from './dominio/tarefas.js';
 import { aplicarTextosNaPagina, criarLocalizacao } from './i18n/localizacao.js';
 import { criarBuscaDeLicenca, criarLicenciamento } from './licenciamento.js';
 import { criarNavegacao } from './navegacao.js';
@@ -39,7 +39,7 @@ import { criarDialogoLancamento } from './ui/dialogoLancamento.js';
 import { criarFaixaDeAtualizacao } from './ui/faixaDeAtualizacao.js';
 import { criarFaixaDeVencimentos } from './ui/faixaDeVencimentos.js';
 import { criarFaixaDoDolar } from './ui/faixaDoDolar.js';
-import { ABA_TAREFAS, criarGradeDoMes } from './ui/gradeDoMes.js';
+import { criarGradeDoMes } from './ui/gradeDoMes.js';
 import { criarMenuLateral } from './ui/menuLateral.js';
 import { criarPainelAnual } from './ui/painelAnual.js';
 import { criarPainelComparacao } from './ui/painelComparacao.js';
@@ -98,12 +98,12 @@ const DEZEMBRO = 11;
 const estado = {
   ano: hojeNaAbertura.ano,
   mes: hojeNaAbertura.mes,
-  periodo: abaInicialDoMes(),
+  periodo: periodoDoDia(modoDeControle(), hojeNaAbertura.dia),
   anoDoPainel: hojeNaAbertura.ano,
   anoComparado: ANO_ANTERIOR,
   /** Filtro da tela TO DO; volta a "Todas" a cada abertura do app. */
   situacaoDasTarefas: SITUACAO_DA_TAREFA.TODAS,
-  /** Filtro Pessoal / Profissional, o mesmo na aba e na tela TO DO; também volta a "Todas" a cada abertura. */
+  /** Filtro Pessoal / Profissional da tela TO DO; também volta a "Todas" a cada abertura. */
   categoriaDasTarefas: TODAS_AS_CATEGORIAS,
 };
 
@@ -135,7 +135,7 @@ const acoesDasTarefas = criarAcoesDasTarefas({
   confirmacao,
   aoSalvar: () => navegacao.renderizarTelaAtual(),
 });
-const acoesNaTelaDasTarefas = {
+const tarefasNaTelaPropria = criarPainelTarefas(elemento('painel-tarefas'), {
   local,
   aoIncluir: proteger(acoesDasTarefas.incluir),
   aoRenomear: proteger(acoesDasTarefas.renomear),
@@ -143,12 +143,6 @@ const acoesNaTelaDasTarefas = {
   aoFiltrarCategoria: (categoria) => { estado.categoriaDasTarefas = categoria; navegacao.renderizarTelaAtual(); },
   aoMarcarComoFeita: proteger(acoesDasTarefas.marcarComoFeita),
   aoExcluir: proteger(acoesDasTarefas.excluir),
-};
-/** A aba TO DO da tela do mês e a tela TO DO do menu mostram a mesma lista, cada uma no seu lugar. */
-const conteudoDaAbaDeTarefas = document.createElement('div');
-const tarefasNaAba = criarPainelTarefas(conteudoDaAbaDeTarefas, acoesNaTelaDasTarefas);
-const tarefasNaTelaPropria = criarPainelTarefas(elemento('painel-tarefas'), {
-  ...acoesNaTelaDasTarefas,
   aoFiltrar: (situacao) => { estado.situacaoDasTarefas = situacao; navegacao.renderizarTelaAtual(); },
 });
 
@@ -170,7 +164,6 @@ const seletorDeMes = criarSeletorDeMes(elemento('seletor-mes'), {
 });
 const grade = criarGradeDoMes(elemento('grade-do-mes'), {
   local,
-  conteudoDasTarefas: conteudoDaAbaDeTarefas,
   aoAlterarValor: proteger(acoes.alterarValor),
   aoAlterarDescricao: proteger(acoes.alterarDescricao),
   aoMarcarPagamento: proteger(acoes.marcarPagamento),
@@ -234,6 +227,7 @@ const navegacao = criarNavegacao({
 });
 
 elemento('botao-copiar-mes').addEventListener('click', proteger(acoes.copiarParaMesesSeguintes));
+elemento('botao-tarefas').addEventListener('click', () => navegacao.abrirTela('tarefas'));
 document.querySelector('.conteudo').addEventListener('click', (evento) => {
   const botaoDeVoltar = evento.target.closest('.botao-voltar[data-tela]');
   if (botaoDeVoltar) navegacao.abrirTela(botaoDeVoltar.dataset.tela);
@@ -243,15 +237,6 @@ document.querySelector('.conteudo').addEventListener('click', (evento) => {
 /** Enquanto a pessoa não escolheu, o app mostra o modo quinzenal (o de quem já usava). */
 function modoDeControle() {
   return preferencias.obter().modo ?? MODO.QUINZENAL;
-}
-
-function abaDeTarefasEstaExibida() {
-  return preferencias.obter().abaDeTarefas === ABA_DE_TAREFAS.EXIBIDA;
-}
-
-/** Com a aba TO DO exibida, a tela do mês abre nela (a primeira à esquerda); sem ela, no período de hoje. */
-function abaInicialDoMes() {
-  return abaDeTarefasEstaExibida() ? ABA_TAREFAS : periodoDoDia(modoDeControle(), relogio.hoje().dia);
 }
 
 /** Anos ainda não abertos nascem no idioma e no modo atuais. */
@@ -303,14 +288,8 @@ function renderizarMes() {
     mes: estado.mes,
     lancamentos: acoes.lancamentosDoMes(),
     periodoAtivo: estado.periodo,
-    abaDeTarefas: abaDeTarefasEstaExibida() ? { pendentes: tarefasPendentes().length } : undefined,
   });
-  if (estado.periodo === ABA_TAREFAS) {
-    tarefasNaAba.renderizar({
-      tarefas: tarefasDoMes(acoesDasTarefas.tarefas(), estado), hoje, categoria: estado.categoriaDasTarefas,
-    });
-  }
-  renderizarResumoDasTarefasNoMenu();
+  renderizarResumoDasTarefas();
 }
 
 function renderizarTelaDasTarefas() {
@@ -320,17 +299,20 @@ function renderizarTelaDasTarefas() {
     situacao: estado.situacaoDasTarefas,
     categoria: estado.categoriaDasTarefas,
   });
-  renderizarResumoDasTarefasNoMenu();
+  renderizarResumoDasTarefas();
 }
 
 function tarefasPendentes() {
   return organizarTarefas(acoesDasTarefas.tarefas()).pendentes;
 }
 
-/** No menu, abaixo de "TO DO": quantas tarefas faltam. */
-function renderizarResumoDasTarefasNoMenu() {
+/** Quantas tarefas faltam: no menu, abaixo de "TO DO", e no contador do botão TO DO da tela do mês. */
+function renderizarResumoDasTarefas() {
   const pendentes = tarefasPendentes().length;
   elemento('descricao-tarefas').textContent = pendentes === 0 ? local.t('tarefas.tudoFeito') : local.t('tarefas.pendentes', { n: pendentes });
+  const contador = elemento('contador-tarefas');
+  contador.hidden = pendentes === 0;
+  contador.textContent = String(pendentes);
 }
 
 function renderizarContas() {
@@ -410,7 +392,6 @@ function escolherNoMenu(nome, valor) {
 function alterarPreferencia(nome, valor) {
   aplicarPreferencias(preferencias.alterar({ [nome]: valor }));
   if (nome === 'modo') estado.periodo = periodoDoDia(valor, relogio.hoje().dia);
-  if (nome === 'abaDeTarefas') estado.periodo = abaInicialDoMes();
   navegacao.renderizarTelaAtual();
   reagendarAvisos();
 }
@@ -449,7 +430,7 @@ function aplicarPreferencias(atuais) {
   botaoDeValores.renderizar(atuais.valores);
   renderizarHorariosDosAvisos(atuais.horarioDosAvisos);
   renderizarPrazosDoBloqueio(atuais.prazoDoBloqueio);
-  renderizarResumoDasTarefasNoMenu();
+  renderizarResumoDasTarefas();
 }
 
 function renderizarPrazosDoBloqueio(prazoEscolhido) {

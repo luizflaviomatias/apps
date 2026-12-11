@@ -85,22 +85,13 @@ export function filtrarPorSituacao(tarefas, situacao) {
   return tarefas.filter(filtro);
 }
 
-/** Filtro por categoria, na aba e na tela TO DO: todas ou só as de uma categoria. */
+/** Filtro por categoria da tela TO DO: todas ou só as de uma categoria. */
 export const TODAS_AS_CATEGORIAS = 'todas';
 
 export function filtrarPorCategoria(tarefas, categoria) {
   if (categoria === TODAS_AS_CATEGORIAS) return tarefas;
   if (!CATEGORIAS.includes(categoria)) throw new ErroTarefaInvalida(`categoria "${categoria}"`);
   return tarefas.filter((tarefa) => tarefa.categoria === categoria);
-}
-
-/**
- * O que a aba TO DO mostra no mês aberto: todas as abertas e só as feitas naquele mês.
- * Assim, quando o mês vira, as feitas do mês anterior saem da aba (continuam na tela TO DO).
- * @param {{ ano: number, mes: number }} mesAberto
- */
-export function tarefasDoMes(tarefas, { ano, mes }) {
-  return tarefas.filter((tarefa) => !estaFeita(tarefa) || (tarefa.feitaEm.ano === ano && tarefa.feitaEm.mes === mes));
 }
 
 function alterarTarefa(tarefas, id, alteracao) {
