@@ -1,15 +1,15 @@
 {
   "formato": 1,
   "app": "da-o-papo",
-  "versao": "0.9.0",
-  "publicadaEm": "2026-11-19T21:05:38Z",
-  "fonteSha256": "a9cb642bfec6d17755bd44cad23c2e60a5370e71cb04497f197989f71a185613",
+  "versao": "0.10.0",
+  "publicadaEm": "2026-12-11T21:42:03Z",
+  "fonteSha256": "bd1b5114aa7f00595fab904a6913e8be94594e7311c2bded7f218db511e36914",
   "android": {
-    "versao": "0.9.0",
-    "codigo": 11,
-    "versaoMinima": "0.9.0",
-    "sha256": "30fbd0b81024fb78475d77a1bf076809e5bd2315637b1e19066041a1c96e7453",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/da-o-papo-v0.9.0/da-o-papo.apk",
-    "tamanho": 9660771
+    "versao": "0.10.0",
+    "codigo": 12,
+    "versaoMinima": "0.10.0",
+    "sha256": "873cbdbd1cc0e12efbb4c95560f30d81e018c68af959c23e4bb85411093f949c",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/da-o-papo-v0.10.0/da-o-papo.apk",
+    "tamanho": 9661798
   }
 }
