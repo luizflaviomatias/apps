@@ -794,3 +794,11 @@ html[data-bloqueado] .tela-bloqueio {
 .tela-bloqueio__titulo { margin: 0; font-size: 1.5rem; }
 .tela-bloqueio__explicacao { margin: 0; max-width: 32ch; color: var(--texto-suave); line-height: 1.45; }
 .tela-bloqueio__botao { min-width: 220px; margin-top: 8px; font-size: 1.1rem; }
+
+/* ── Backup ──────────────────────────────────────────────────────────────── */
+.tela-backup { display: grid; gap: 12px; }
+.tela-backup__titulo { margin: 0; font-size: 1.2rem; }
+.tela-backup__texto, .tela-backup__aviso { margin: 0; line-height: 1.45; }
+.tela-backup__aviso { color: var(--texto-suave); font-size: .95rem; }
+.tela-backup__ultimo { margin: 0; font-weight: 600; }
+.tela-backup__acoes { display: grid; gap: 8px; }

@@ -1,21 +1,21 @@
 {
   "formato": 1,
   "app": "contacerta",
-  "versao": "3.14.0",
-  "publicadaEm": "2026-12-11T20:28:05Z",
-  "fonteSha256": "7a6e14ff906ca40aded689d6c08ed8c2b375ed8011d1083f1ed653a5b133ab4a",
+  "versao": "3.15.0",
+  "publicadaEm": "2026-12-11T21:45:23Z",
+  "fonteSha256": "ec673cfccf120744e139b02d2533d29c11ddb44fd3b279cea76b6162903dadf7",
   "android": {
-    "versao": "3.14.0",
-    "codigo": 31400,
-    "versaoMinima": "3.10.0",
-    "sha256": "db18b173265c33826ae8fe5089542c4bee3912e96865c33902cf79b1fee54d29",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.14.0-apk/ContaCerta-3.14.0.apk",
-    "tamanho": 8750912
+    "versao": "3.15.0",
+    "codigo": 31500,
+    "versaoMinima": "3.15.0",
+    "sha256": "745ee70fd124d9f1cbf65ac4b572c377189b6a0f7721c69bb7a59e3dc843d9e6",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.15.0-apk/ContaCerta-3.15.0.apk",
+    "tamanho": 8905958
   },
   "web": {
-    "sha256": "384df2715d267074da1fa5e9182f426d78981addd6ee3c3141a7790827be1265",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.14.0/ContaCerta-web-3.14.0.zip",
-    "tamanho": 113375
+    "sha256": "de7506e280e28f34d36f4e1304d1f0635f0a09213f6551d941762012432090ca",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.15.0/ContaCerta-web-3.15.0.zip",
+    "tamanho": 126135
   },
   "ios": {
     "tipo": "pwa",

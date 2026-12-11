@@ -7,6 +7,7 @@ import {
   criarRelogio, gerarId, obterArmazenamentoDoAparelho, registrarFuncionamentoOffline,
 } from './ambiente.js';
 import { criarAtualizador, criarBuscaDeAnuncio } from './atualizador.js';
+import { criarBackupDoApp, observarMudancasDoBackup } from './backupDoApp.js';
 import { criarBloqueioDoApp } from './bloqueioDoApp.js';
 import { criarAvisoDispensado } from './dados/avisoDispensado.js';
 import { criarBuscaDaCotacao, criarBuscaNaAwesomeApi, criarCotacaoDoDolar } from './dados/cotacaoDoDolar.js';
@@ -16,6 +17,7 @@ import {
 } from './dados/preferencias.js';
 import { criarRepositorioOrcamento } from './dados/repositorioOrcamento.js';
 import { criarRepositorioTarefas } from './dados/repositorioTarefas.js';
+import { ErroBackupRecusado } from './dominio/backup.js';
 import { compararMeses } from './dominio/comparacaoDeMeses.js';
 import { resumirContasAPagar, vencimentosDoDia } from './dominio/contasAPagar.js';
 import { resumirEvolucaoDosGastos } from './dominio/evolucaoDeGastos.js';
@@ -25,6 +27,7 @@ import { SITUACAO_DA_TAREFA, TODAS_AS_CATEGORIAS, organizarTarefas } from './dom
 import { aplicarTextosNaPagina, criarLocalizacao } from './i18n/localizacao.js';
 import { criarBuscaDeLicenca, criarLicenciamento } from './licenciamento.js';
 import { criarNavegacao } from './navegacao.js';
+import { criarArquivosDeBackup, obterPluginsDoBackup } from './plataforma/arquivosDeBackup.js';
 import { criarAtualizacaoNativa, obterPluginDeAtualizacao } from './plataforma/atualizacaoNativa.js';
 import { criarBloqueioNativo, obterPluginsDoBloqueio } from './plataforma/bloqueioNativo.js';
 import { criarNotificacoesNativas, obterPluginDeNotificacoes } from './plataforma/notificacoesNativas.js';
@@ -51,6 +54,7 @@ import { criarSeletorDeIdioma } from './ui/seletorDeIdioma.js';
 import { criarSeletorDeMes } from './ui/seletorDeMes.js';
 import { criarSeletorDeModo } from './ui/seletorDeModo.js';
 import { criarTelaAssinatura } from './ui/telaAssinatura.js';
+import { criarTelaBackup } from './ui/telaBackup.js';
 import { criarTelaBoasVindas } from './ui/telaBoasVindas.js';
 import { criarTelaDeBloqueio } from './ui/telaDeBloqueio.js';
 import { VERSAO_DO_APP } from './versao.js';
@@ -60,7 +64,17 @@ const elemento = (id) => document.getElementById(id);
 // ── Dados e preferências ────────────────────────────────────────────────────
 const relogio = criarRelogio();
 const hojeNaAbertura = relogio.hoje();
-const armazenamento = obterArmazenamentoDoAparelho();
+const armazenamentoDoAparelho = obterArmazenamentoDoAparelho();
+/** Só no app instalado: o arquivo de backup que o Backup do Google leva para a conta da pessoa. */
+const pluginsDoBackup = obterPluginsDoBackup();
+const arquivosDeBackup = pluginsDoBackup && criarArquivosDeBackup(pluginsDoBackup);
+const backupDoApp = arquivosDeBackup && criarBackupDoApp({
+  armazenamento: armazenamentoDoAparelho, arquivos: arquivosDeBackup, versaoDoApp: VERSAO_DO_APP,
+});
+/** Toda mudança que entra no backup agenda a gravação do arquivo. */
+const armazenamento = backupDoApp
+  ? observarMudancasDoBackup(armazenamentoDoAparelho, backupDoApp.agendarGravacao)
+  : armazenamentoDoAparelho;
 const repositorio = criarRepositorioOrcamento({
   armazenamento,
   criarAnoInicial: (ano) => criarAnoConformePlanilha(ano, gerarId, modeloDoAnoNovo()),
@@ -105,6 +119,8 @@ const estado = {
   situacaoDasTarefas: SITUACAO_DA_TAREFA.TODAS,
   /** Filtro Pessoal / Profissional da tela TO DO; também volta a "Todas" a cada abertura. */
   categoriaDasTarefas: TODAS_AS_CATEGORIAS,
+  /** Data (ISO) do backup guardado no aparelho, lida ao abrir a tela Backup. */
+  ultimoBackup: undefined,
 };
 
 // ── Componentes de interface ────────────────────────────────────────────────
@@ -204,6 +220,8 @@ const seletorDeModo = criarSeletorDeModo(elemento('botao-visualizacao'), {
   local, aoTrocarModo: (modo) => alterarPreferencia('modo', modo),
 });
 
+const telaBackup = prepararBackup();
+
 const botaoDeValores = criarBotaoDeValores(elemento('botao-valores'), {
   local, aoAlternar: (valores) => alterarPreferencia('valores', valores),
 });
@@ -214,6 +232,7 @@ const navegacao = criarNavegacao({
     'boas-vindas': { renderizar: () => telaBoasVindas.renderizar() },
     mes: { renderizar: proteger(renderizarMes) },
     tarefas: { renderizar: proteger(renderizarTelaDasTarefas) },
+    backup: { renderizar: renderizarBackup, aoAbrir: atualizarDataDoUltimoBackup },
     contas: { renderizar: proteger(renderizarContas) },
     comparacao: { renderizar: proteger(renderizarComparacao) },
     grafico: { renderizar: proteger(renderizarGrafico) },
@@ -470,6 +489,96 @@ function prepararBloqueio() {
   return bloqueio;
 }
 
+// ── Backup ──────────────────────────────────────────────────────────────────
+/**
+ * No app instalado: a opção Backup aparece no menu, o primeiro backup sai logo depois de abrir (quem acabou
+ * de atualizar o app já fica coberto) e, ao sair do app, o que estiver pendente é gravado na hora.
+ */
+function prepararBackup() {
+  if (!backupDoApp) return undefined;
+  elemento('opcao-backup').hidden = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+    backupDoApp.gravarPendente().catch((erro) => console.warn('Backup pendente não gravado ao sair do app.', erro));
+  });
+  try {
+    backupDoApp.agendarGravacao();
+  } catch (erro) {
+    console.warn('Primeiro backup não agendado; sai na próxima mudança.', erro);
+  }
+  return criarTelaBackup(elemento('painel-backup'), {
+    local,
+    podeExportar: arquivosDeBackup.podeCompartilhar,
+    podeAbrirConfiguracoes: arquivosDeBackup.podeAbrirConfiguracoes,
+    aoFazerBackup: fazerBackupAgora,
+    aoExportar: exportarBackup,
+    aoRestaurar: restaurarBackupDeArquivo,
+    aoAbrirConfiguracoes: () => arquivosDeBackup.abrirConfiguracoesDoBackup()
+      .catch((erro) => console.warn('Configurações de backup do Android não abertas.', erro)),
+  });
+}
+
+function renderizarBackup() {
+  telaBackup?.renderizar({ ultimoBackup: estado.ultimoBackup });
+}
+
+function atualizarDataDoUltimoBackup() {
+  backupDoApp?.dataDoUltimoBackup()
+    .then((data) => { estado.ultimoBackup = data; navegacao.renderizarTelaAtual(); })
+    .catch((erro) => console.warn('Data do último backup não lida.', erro));
+}
+
+async function fazerBackupAgora() {
+  try {
+    const geradoEm = await backupDoApp.gravarAgora();
+    aviso.mostrar(local.t(geradoEm ? 'backup.feito' : 'backup.nadaParaGuardar'));
+  } catch (erro) {
+    console.warn('Backup não gravado.', erro);
+    aviso.mostrar(local.t('backup.erro.gravar'));
+  }
+  atualizarDataDoUltimoBackup();
+}
+
+/** Fechar o "compartilhar" sem escolher nada não é erro. */
+const ehCompartilhamentoCancelado = (erro) => /cancel/i.test(String(erro?.message));
+
+async function exportarBackup() {
+  const { ano, mes, dia } = relogio.hoje();
+  const data = [ano, mes + 1, dia].map((parte) => String(parte).padStart(2, '0')).join('-');
+  try {
+    await arquivosDeBackup.compartilhar({
+      texto: backupDoApp.textoParaExportar(),
+      nomeDoArquivo: `contacerta-backup-${data}.json`,
+      titulo: local.t('backup.tituloDoCompartilhamento'),
+    });
+  } catch (erro) {
+    if (ehCompartilhamentoCancelado(erro)) return;
+    console.warn('Backup não exportado.', erro);
+    aviso.mostrar(local.t('backup.erro.exportar'));
+  }
+}
+
+/** Depois de restaurar, o app recomeça para todas as telas lerem os dados novos (o aviso aparece na abertura). */
+async function restaurarBackupDeArquivo(texto) {
+  try {
+    const restaurado = await backupDoApp.restaurarDeArquivo(texto, (backup) => confirmacao.perguntar({
+      texto: local.t('backup.confirmarRestauracao', { data: local.formatarData(backup.geradoEm) }),
+      rotuloDeConfirmar: local.t('backup.restaurarAgora'),
+    }));
+    if (restaurado) window.location.reload();
+  } catch (erro) {
+    if (erro instanceof ErroBackupRecusado) return aviso.mostrar(local.t(`backup.recusado.${erro.motivo}`));
+    console.warn('Backup não restaurado.', erro);
+    aviso.mostrar(local.t('backup.erro.restaurar'));
+  }
+}
+
+/** Uma vez, depois de restaurar (sozinho no celular novo ou pelo menu): "Seus dados de 11/12/2026 foram restaurados". */
+function avisarSeRestaurou() {
+  const restauradoDe = backupDoApp?.retirarAvisoDeRestauracao();
+  if (restauradoDe) aviso.mostrar(local.t('backup.restaurado', { data: local.formatarData(restauradoDe) }));
+}
+
 /** No app instalado: baixa pacotes novos sozinho ou avisa quando é preciso instalar um APK novo. */
 function verificarAtualizacao() {
   const plugin = obterPluginDeAtualizacao();
@@ -516,6 +625,7 @@ mostrarVersaoDoApp();
 preencherLinksDoMenu();
 aplicarPreferencias(preferencias.obter());
 abrirConformeAssinatura();
+avisarSeRestaurou();
 registrarFuncionamentoOffline();
 prepararAvisosNoCelular();
 verificarAtualizacao();

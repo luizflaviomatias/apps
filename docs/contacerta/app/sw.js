@@ -1,11 +1,16 @@
 // Deixa o app abrir sem internet. Ao publicar uma nova versão, troque VERSAO_DO_CACHE.
-const VERSAO_DO_CACHE = 'contacerta-v26';
+const VERSAO_DO_CACHE = 'contacerta-v27';
 const ARQUIVOS_DO_APP = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/app.css',
+  './js/inicio.js',
   './js/app.js',
+  './js/backupDoApp.js',
+  './js/dominio/backup.js',
+  './js/plataforma/arquivosDeBackup.js',
+  './js/ui/telaBackup.js',
   './js/atualizador.js',
   './js/bloqueioDoApp.js',
   './js/agendadorDeAvisos.js',

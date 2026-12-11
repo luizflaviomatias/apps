@@ -31,7 +31,13 @@ export function obterArmazenamentoDoAparelho() {
     return window.localStorage;
   } catch {
     const memoria = new Map();
-    return { getItem: (chave) => memoria.get(chave) ?? null, setItem: (chave, valor) => memoria.set(chave, valor) };
+    return {
+      getItem: (chave) => memoria.get(chave) ?? null,
+      setItem: (chave, valor) => memoria.set(chave, String(valor)),
+      removeItem: (chave) => memoria.delete(chave),
+      key: (indice) => [...memoria.keys()][indice] ?? null,
+      get length() { return memoria.size; },
+    };
   }
 }
 

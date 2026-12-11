@@ -37,6 +37,7 @@ export function criarLocalizacao(configuracaoInicial) {
   let formatoDoDiaCurto;
   let formatoDoDiaCurtoComAno;
   let formatoDaCotacao;
+  let formatoDaData;
   let formatoDoPercentual;
   let dinheiro;
   let valoresOcultos;
@@ -51,6 +52,7 @@ export function criarLocalizacao(configuracaoInicial) {
     formatoDoHorario = new Intl.DateTimeFormat(idioma, { hour: 'numeric', minute: '2-digit' });
     formatoDoDiaCurto = new Intl.DateTimeFormat(idioma, { day: '2-digit', month: '2-digit' });
     formatoDoDiaCurtoComAno = new Intl.DateTimeFormat(idioma, { day: '2-digit', month: '2-digit', year: '2-digit' });
+    formatoDaData = new Intl.DateTimeFormat(idioma, { day: '2-digit', month: '2-digit', year: 'numeric' });
     formatoDaCotacao = new Intl.NumberFormat(idioma, {
       style: 'currency', currency: MOEDA_DA_COTACAO, minimumFractionDigits: CASAS_DA_COTACAO, maximumFractionDigits: CASAS_DA_COTACAO,
     });
@@ -91,6 +93,8 @@ export function criarLocalizacao(configuracaoInicial) {
       const formato = ano === anoAtual ? formatoDoDiaCurto : formatoDoDiaCurtoComAno;
       return formato.format(new Date(ano, mes, dia));
     },
+    /** Momento em ISO 8601 → "11/12/2026" em português, "12/11/2026" em inglês (no fuso do aparelho). */
+    formatarData: (momentoIso) => formatoDaData.format(new Date(momentoIso)),
     /** Cotação do dólar em reais, com 4 casas: "R$ 5,6445". Não segue a moeda escolhida: a cotação é sempre em real. */
     formatarCotacao: (valor) => formatoDaCotacao.format(valor),
     /** 0.48 → "0,48%" em português, "0.48%" em inglês. */

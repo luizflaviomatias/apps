@@ -1,7 +1,7 @@
 {
-  "versao": "3.14.0",
-  "pacote": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.14.0/ContaCerta-web-3.14.0.zip",
-  "sha256": "384df2715d267074da1fa5e9182f426d78981addd6ee3c3141a7790827be1265",
-  "versaoMinimaDoApk": "3.10.0",
-  "apk": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.14.0-apk/ContaCerta-3.14.0.apk"
+  "versao": "3.15.0",
+  "pacote": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.15.0/ContaCerta-web-3.15.0.zip",
+  "sha256": "de7506e280e28f34d36f4e1304d1f0635f0a09213f6551d941762012432090ca",
+  "versaoMinimaDoApk": "3.15.0",
+  "apk": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.15.0-apk/ContaCerta-3.15.0.apk"
 }
