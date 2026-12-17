@@ -1,9 +1,9 @@
 {
   "formato": 1,
   "moeda": "USD",
-  "valor": 5.7691,
-  "variacaoPercentual": -0.31,
+  "valor": 5.7256,
+  "variacaoPercentual": -0.75,
   "momento": "fechamento",
-  "cotadoEm": "2026-12-16T16:10:05.138Z",
+  "cotadoEm": "2026-12-17T16:10:25.413Z",
   "fonte": "Banco Central (PTAX)"
 }
