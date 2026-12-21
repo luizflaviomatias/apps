@@ -27,6 +27,11 @@ const MOEDA_POR_IDIOMA = {
   [IDIOMA.INGLES]: MOEDA.DOLAR,
 };
 
+/** Já havia preferências gravadas (a pessoa abriu o app antes)? Consultar antes de `criarPreferencias`, que grava as iniciais. */
+export function existemPreferenciasSalvas(armazenamento) {
+  return armazenamento.getItem(CHAVE) !== null;
+}
+
 /** O primeiro idioma do aparelho que o app fala; se nenhum, inglês. */
 export function escolherIdiomaDoAparelho(idiomasDoAparelho) {
   for (const idioma of idiomasDoAparelho) {

@@ -11,10 +11,11 @@ import { criarAtualizador, criarBuscaDeAnuncio } from './atualizador.js';
 import { criarBackupDoApp, observarMudancasDoBackup } from './backupDoApp.js';
 import { criarBloqueioDoApp } from './bloqueioDoApp.js';
 import { criarAvisoDispensado } from './dados/avisoDispensado.js';
+import { criarAvisoDoNomeNovo } from './dados/avisoDoNomeNovo.js';
 import { criarBuscaDaCotacao, criarBuscaNaAwesomeApi, criarCotacaoDoDolar } from './dados/cotacaoDoDolar.js';
 import { criarAnoConformePlanilha } from './dados/modeloPlanilha.js';
 import {
-  AVISOS, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias,
+  AVISOS, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias, existemPreferenciasSalvas,
 } from './dados/preferencias.js';
 import { criarRepositorioOrcamento } from './dados/repositorioOrcamento.js';
 import { criarRepositorioPlanejamento } from './dados/repositorioPlanejamento.js';
@@ -98,11 +99,14 @@ const cotacaoDoDolar = criarCotacaoDoDolar({
   armazenamento,
   fontes: [criarBuscaNaAwesomeApi(ENDERECO_DA_COTACAO_AO_VIVO), criarBuscaDaCotacao(ENDERECO_DA_COTACAO_DO_DOLAR)],
 });
+const jaTinhaLancamentos = repositorio.existeAnoSalvo(hojeNaAbertura.ano) || repositorio.existeAnoSalvo(hojeNaAbertura.ano - 1);
+const jaTinhaPreferencias = existemPreferenciasSalvas(armazenamento);
 const preferencias = criarPreferencias({
   armazenamento,
   idiomasDoAparelho: navigator.languages ?? [navigator.language],
-  jaUsavaOApp: repositorio.existeAnoSalvo(hojeNaAbertura.ano) || repositorio.existeAnoSalvo(hojeNaAbertura.ano - 1),
+  jaUsavaOApp: jaTinhaLancamentos,
 });
+const avisoDoNomeNovo = criarAvisoDoNomeNovo({ armazenamento, jaUsavaOApp: jaTinhaLancamentos || jaTinhaPreferencias });
 const local = criarLocalizacao(preferencias.obter());
 const avisoDispensado = criarAvisoDispensado({ armazenamento });
 const licenciamento = criarLicenciamento({
@@ -588,7 +592,7 @@ function prepararBloqueio() {
     salvarOpcao: (valor) => alterarPreferencia('bloqueio', valor),
     agora: Date.now,
     tela: telaDeBloqueio,
-    textosDaConfirmacao: () => ({ titulo: 'ContaCerta', motivo: local.t('bloqueio.motivo'), cancelar: local.t('bloqueio.cancelar') }),
+    textosDaConfirmacao: () => ({ titulo: 'LivreSim', motivo: local.t('bloqueio.motivo'), cancelar: local.t('bloqueio.cancelar') }),
     avisarQueNaoHaTrava: () => aviso.mostrar(local.t('bloqueio.semTrava')),
   });
   bloqueio.iniciar().catch((erro) => console.warn('Bloqueio do app não iniciado; o botão Desbloquear tenta de novo.', erro));
@@ -654,7 +658,7 @@ async function exportarBackup() {
   try {
     await arquivosDeBackup.compartilhar({
       texto: backupDoApp.textoParaExportar(),
-      nomeDoArquivo: `contacerta-backup-${data}.json`,
+      nomeDoArquivo: `livresim-backup-${data}.json`,
       titulo: local.t('backup.tituloDoCompartilhamento'),
     });
   } catch (erro) {
@@ -685,6 +689,13 @@ function avisarSeRestaurou() {
   if (restauradoDe) aviso.mostrar(local.t('backup.restaurado', { data: local.formatarData(restauradoDe) }));
 }
 
+/** Uma vez, para quem já usava o app com o nome antigo. */
+async function avisarDoNomeNovo() {
+  if (!avisoDoNomeNovo.precisaMostrar()) return;
+  await confirmacao.informar({ texto: local.t('nomeNovo.aviso'), rotuloDeOk: local.t('nomeNovo.entendi') });
+  avisoDoNomeNovo.marcarComoVisto();
+}
+
 /** No app instalado: baixa pacotes novos sozinho ou avisa quando é preciso instalar um APK novo. */
 function verificarAtualizacao() {
   const plugin = obterPluginDeAtualizacao();
@@ -701,7 +712,7 @@ function verificarAtualizacao() {
 
 /** Mostra a versão no rodapé da tela principal e no menu. */
 function mostrarVersaoDoApp() {
-  for (const lugar of document.querySelectorAll('[data-versao-do-app]')) lugar.textContent = `ContaCerta ${VERSAO_DO_APP}`;
+  for (const lugar of document.querySelectorAll('[data-versao-do-app]')) lugar.textContent = `LivreSim ${VERSAO_DO_APP}`;
 }
 
 /** Os endereços externos do menu ficam no ambiente, não no HTML. */
@@ -730,7 +741,7 @@ const bloqueioDoApp = prepararBloqueio();
 mostrarVersaoDoApp();
 preencherLinksDoMenu();
 aplicarPreferencias(preferencias.obter());
-abrirConformeAssinatura();
+abrirConformeAssinatura().then(avisarDoNomeNovo);
 avisarSeRestaurou();
 registrarFuncionamentoOffline();
 prepararAvisosNoCelular();

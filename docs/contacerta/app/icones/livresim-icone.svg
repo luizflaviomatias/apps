@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Livre Sim">
+  <defs>
+    <linearGradient id="livresim-fundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10B981"/>
+      <stop offset="1" stop-color="#0D9488"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#livresim-fundo)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-15 0)">
+    <path stroke="#FFFFFF" stroke-width="34" d="M346 150C332 126 310 114 282 114C250 114 228 132 228 158C228 212 344 194 344 252C344 284 318 302 284 302C254 302 232 290 220 270"/>
+    <path stroke="#FFFFFF" stroke-width="30" d="M286 84V114M286 302V320"/>
+    <path stroke="#FFFFFF" stroke-width="48" d="M150 104V380L214 428"/>
+    <path stroke="#FBBF24" stroke-width="48" d="M214 428L392 232"/>
+  </g>
+</svg>
