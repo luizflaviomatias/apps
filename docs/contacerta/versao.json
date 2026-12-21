@@ -3,14 +3,14 @@
   "app": "contacerta",
   "versao": "3.18.2",
   "publicadaEm": "2026-12-21T04:19:53Z",
-  "fonteSha256": "5b13da798cbf776d562154604f9e2514986f1a178997b00f821295f89e7c48af",
+  "fonteSha256": "56933f4a821deeac591af4f5c2aa4c0b85c785a74a04902f3913827c3ef98863",
   "android": {
-    "versao": "3.18.0",
-    "codigo": 31800,
+    "versao": "3.18.2",
+    "codigo": 31802,
     "versaoMinima": "3.17.0",
-    "sha256": "f19d324624782f1425edcaae87bd4d3d215ebec951095b7c48c5817c22891945",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.18.0-apk/LivreSim-3.18.0.apk",
-    "tamanho": 9194579
+    "sha256": "a741717a64e70f091cc296eb9955e6dd2732f5239d6d15357bbb553b8c9c9d4d",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.18.2-apk/LivreSim-3.18.2.apk",
+    "tamanho": 9196092
   },
   "web": {
     "sha256": "29699f1d7a736525677d44710a0afdb0a2aad046f9a8f96f3877952dda1e895e",
