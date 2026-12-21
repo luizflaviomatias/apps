@@ -17,6 +17,7 @@
     <p class="destaque"><b>Resumo:</b> o LivreSim (antes chamado ContaCerta) não pede nome, CPF nem senha, e os seus lançamentos ficam no seu aparelho: não vão para nenhum servidor nosso.
       No Android, se o Backup do Google estiver ligado no celular, uma cópia deles vai para o backup da <b>sua</b> conta Google, para voltar num celular novo.
       Para cobrar a assinatura, a Stripe recebe os dados do pagamento, e nós guardamos só o código do aparelho e até quando está pago.
+      Ao ler um cupom fiscal, a foto é lida no próprio aparelho e descartada; saem dele só o CNPJ da loja (para achar o nome dela) e o endereço de consulta da nota na SEFAZ.
       Não usamos anúncios, não vendemos dados e não rastreamos você.</p>
 
     <h2 id="controlador">1. Quem cuida dos seus dados</h2>
@@ -30,6 +31,8 @@
       <tr><td><b>Código do aparelho:</b> um código aleatório criado quando o app é instalado</td><td>Ligar a assinatura ao aparelho e liberar o app</td><td>No aparelho e no emissor de licenças (Cloudflare), junto com o número da assinatura e a data até quando está pago</td></tr>
       <tr><td><b>Lançamentos:</b> recebimentos, gastos, categorias, contas, tarefas e preferências</td><td>O funcionamento do app</td><td>No seu aparelho ou navegador (versão para iPhone). Não são enviados para nenhum servidor nosso</td></tr>
       <tr><td><b>Backup no Android:</b> uma cópia dos lançamentos, tarefas e preferências e, à parte, o código do aparelho e a licença da assinatura</td><td>Trazer os dados e a assinatura de volta quando você instala o app num celular novo ou reinstala o app</td><td>Numa pasta interna do app no celular e, se o Backup do Google estiver ligado, no backup da sua conta Google. Nós não temos acesso a essa cópia</td></tr>
+      <tr><td><b>Cupom fiscal:</b> a foto ou o QR Code do cupom que você escolher ler (NFC-e, NF-e ou CF-e SAT)</td><td>Preencher loja, valor, dia e categoria do gasto, para você conferir antes de salvar</td><td>A foto é lida no aparelho e descartada: não é guardada nem enviada. Do cupom ficam no aparelho só o gasto que você salvar e a chave de acesso da nota (para avisar se o mesmo cupom for lançado de novo)</td></tr>
+      <tr><td><b>Lojas:</b> CNPJ, nome, ramo de atividade e a categoria que você usou em cada loja</td><td>Sugerir a mesma categoria na próxima compra na loja</td><td>No seu aparelho e no backup, junto com os lançamentos</td></tr>
       <tr><td><b>Registros técnicos:</b> endereço IP, horário e tipo de pedido</td><td>Segurança e correção de falhas</td><td>Nos serviços que hospedam o app (Cloudflare e GitHub), por pouco tempo</td></tr>
     </table>
     <p><b>Backup do Google (Android):</b> o app grava sozinho, numa pasta interna, um arquivo de backup depois das mudanças.
@@ -37,12 +40,19 @@
       (<a href="https://policies.google.com/privacy">Política de Privacidade do Google</a>). É você quem liga ou desliga, em <b>Configurações do Android → Google → Backup</b>;
       desligado, nada vai para a conta. O app também deixa você <b>exportar</b> um arquivo de backup (menu ☰ → Backup); esse arquivo não leva o código do aparelho nem a licença
       e fica onde você escolher guardá-lo ou enviá-lo, sob a sua responsabilidade.</p>
+    <p><b>Leitura de cupom fiscal:</b> é você quem escolhe ler um cupom, no novo gasto. Para isso o app:</p>
+    <ul>
+      <li>reconhece o QR Code e o texto da foto <b>no próprio aparelho</b>. No Android, isso é feito pelos componentes do Google (ML Kit e Google Play Services). A imagem não sai do celular, mas o Google pode coletar dados técnicos de uso desses componentes, como modelo do aparelho, versão do app e métricas de desempenho, para diagnóstico (<a href="https://developers.google.com/ml-kit/android-data-disclosure">declaração de dados do ML Kit</a>). Na versão para iPhone e no navegador, a leitura é feita por um programa que vem dentro do app, sem enviar nada;</li>
+      <li>envia o <b>CNPJ da loja</b> (dado da empresa, não seu) para a <a href="https://brasilapi.com.br/">BrasilAPI</a>, um serviço público e gratuito, que devolve o nome e o ramo de atividade da loja;</li>
+      <li>abre o <b>endereço de consulta da nota</b> que está no QR Code, sempre na página oficial da Secretaria da Fazenda (SEFAZ) do estado (endereços terminados em .gov.br), para buscar o valor quando o QR Code não o traz. Se você informou o CPF na compra, essa página pode mostrá-lo; o app usa só o nome da loja, o valor e a data, e não guarda o resto.</li>
+    </ul>
+    <p>Esses serviços recebem o endereço IP do aparelho, como em qualquer acesso a um site. Se você não usar a leitura de cupom, nada disso acontece.</p>
     <p>Para ver se há versão nova, o app consulta a página de atualizações no GitHub, que recebe o endereço IP como em qualquer acesso a um site.
       O app não usa ferramentas de anúncio, de análise de comportamento nem cookies de rastreamento.</p>
 
     <h2 id="bases">3. Base legal</h2>
     <ul>
-      <li><b>Execução do contrato</b> (art. 7º, V): cobrar a assinatura e liberar o app.</li>
+      <li><b>Execução do contrato</b> (art. 7º, V): cobrar a assinatura, liberar o app e fazer o que você pede nele, como ler um cupom fiscal.</li>
       <li><b>Cumprimento de obrigação legal</b> (art. 7º, II): guardar registros de pagamento pelo prazo exigido por lei.</li>
       <li><b>Legítimo interesse</b> (art. 7º, IX): segurança, prevenção de abuso e correção de falhas, sempre com o mínimo de dados.</li>
     </ul>
@@ -54,6 +64,12 @@
       <li><b>Cloudflare</b>: emissor de licenças (código do aparelho e situação da assinatura).</li>
       <li><b>GitHub</b>: página do app, versão para iPhone, downloads e avisos de atualização.</li>
     </ul>
+    <p>Na leitura de cupom fiscal, quando você a usa, o app também consulta serviços que não trabalham para nós e seguem as próprias regras:</p>
+    <ul>
+      <li><b>BrasilAPI</b>: recebe o CNPJ da loja.</li>
+      <li><b>SEFAZ do estado da nota</b>: recebe o pedido da página de consulta da nota, com a chave de acesso dela.</li>
+      <li><b>Google</b> (só no Android): dados técnicos de uso do leitor de QR Code e do reconhecimento de texto, nunca a imagem do cupom.</li>
+    </ul>
     <p>O backup do Android não é um compartilhamento conosco: a cópia vai da sua conta para a sua conta, pelo Backup do Google que você controla no celular.</p>
     <p>Esses serviços podem guardar dados fora do Brasil, principalmente nos Estados Unidos. Essa transferência é feita para cumprir o contrato com você e com empresas que adotam proteções reconhecidas (art. 33 da LGPD).
       Não vendemos nem alugamos dados, e só os entregamos a autoridades quando a lei obriga.</p>
@@ -62,6 +78,7 @@
     <ul>
       <li>Dados da assinatura (código do aparelho, número da assinatura e período pago): enquanto a assinatura existir e, depois, pelo prazo necessário para cumprir obrigações legais e resolver eventuais disputas.</li>
       <li>Registros de pagamento na Stripe: pelo prazo que a lei e as regras de pagamento exigem.</li>
+      <li>Foto do cupom fiscal: nenhum; é descartada assim que lida.</li>
       <li>Lançamentos no aparelho: até você apagá-los, limpar os dados do navegador ou desinstalar o app.</li>
       <li>Cópia no backup da sua conta Google: pelo prazo e pelas regras do Google; você pode apagá-la pelas configurações de backup da sua conta Google ou do Android.</li>
     </ul>
