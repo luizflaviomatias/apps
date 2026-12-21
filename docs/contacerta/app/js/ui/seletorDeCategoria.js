@@ -1,12 +1,10 @@
 import { ehCategoriaConhecida, gruposDeCategorias } from '../dominio/categorias.js';
+import { normalizarParaBusca as normalizar } from '../dominio/textoParaBusca.js';
 import { escaparHtml } from './formatacao.js';
 import { ICONE } from './icones.js';
 import { exemplosDaCategoria, nomeDaCategoria } from './nomesDasCategorias.js';
 
 const SEM_CATEGORIA = '';
-
-/** Sem acento e sem diferença de maiúscula: "saude" acha "Saúde". */
-const normalizar = (texto) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 
 /**
  * Os grupos do cadastro só com as categorias cujo nome ou exemplos contêm o termo buscado.

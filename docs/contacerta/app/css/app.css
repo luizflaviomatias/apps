@@ -741,6 +741,16 @@ a.menu-lateral__opcao { text-decoration: none; }
   min-height: var(--toque); padding: 10px 12px; border: 1.5px solid var(--borda-forte); border-radius: var(--raio-pequeno);
   background: var(--superficie); color: var(--texto); font: inherit; font-size: var(--texto-de-campo); text-align: left; cursor: pointer;
 }
+/* Leitura de cupom fiscal */
+.botao-ler-cupom {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--toque);
+  margin: 0 0 14px; padding: 10px 14px; border: 1.5px dashed var(--marca-texto); border-radius: var(--raio-pequeno);
+  background: var(--marca-suave); color: var(--marca-texto); font: inherit; font-weight: 700; cursor: pointer;
+}
+.botao-ler-cupom[hidden] { display: none; }
+.opcoes-do-cupom { display: flex; flex-direction: column; gap: 10px; margin: 0 0 16px; }
+.opcoes-do-cupom button { width: 100%; }
+.opcoes-do-cupom button[hidden] { display: none; }
 .campo-de-escolha span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .campo-de-escolha .icone { flex: none; color: var(--texto-suave); }
 .campo-de-escolha:focus-visible { outline: none; border-color: var(--marca-texto); box-shadow: 0 0 0 3px var(--marca-suave); }

@@ -11,6 +11,7 @@ const MAXIMO_DE_PARCELAS = 48;
  * lista do `seletorDeCategoria`, que abre por cima ao tocar no campo)
  * e em quantas parcelas foi a compra (com 2 ou mais, o valor digitado é o de cada parcela).
  * "Repete todo mês" leva o lançamento para os meses seguintes (conta fixa).
+ * No gasto, "Ler cupom fiscal" fecha a janela e devolve `{ lerCupom: true }`: quem abriu passa para a leitura do cupom.
  * Descrição e valor são conferidos aqui mesmo:
  * se algo estiver errado, a janela continua aberta com o que a pessoa digitou e mostra o motivo.
  * `abrir` devolve uma Promise com os dados digitados, ou `undefined` se a pessoa cancelar.
@@ -27,6 +28,7 @@ export function criarDialogoLancamento(dialogo, { local, seletorDeCategoria }) {
     repetir: formulario.elements.repetir,
     parcelamento: dialogo.querySelector('[data-campo="parcelamento"]'),
     dicaDasParcelas: dialogo.querySelector('[data-campo="dica-parcelas"]'),
+    lerCupom: dialogo.querySelector('[data-campo="ler-cupom"]'),
     categorias: dialogo.querySelector('[data-campo="categorias"]'),
     escolherCategoria: dialogo.querySelector('[data-campo="escolher-categoria"]'),
     erro: dialogo.querySelector('[data-campo="erro"]'),
@@ -64,6 +66,7 @@ export function criarDialogoLancamento(dialogo, { local, seletorDeCategoria }) {
   formulario.addEventListener('submit', (evento) => {
     evento.preventDefault();
     if (evento.submitter?.value === 'cancelar') return fechar(undefined);
+    if (evento.submitter?.value === 'ler-cupom') return fechar({ lerCupom: true });
     if (campos.descricao.value.trim() === '') return mostrarErro(local.t('dialogo.erroDescricao'), campos.descricao);
     try {
       fechar({
@@ -102,6 +105,7 @@ export function criarDialogoLancamento(dialogo, { local, seletorDeCategoria }) {
     campos.dia.max = intervalo.ultimoDia;
     campos.dia.value = diaSugerido;
     campos.categorias.hidden = tipo !== TIPO.DESPESA;
+    campos.lerCupom.hidden = tipo !== TIPO.DESPESA;
     campos.parcelamento.hidden = tipo !== TIPO.DESPESA;
     campos.parcelas.max = MAXIMO_DE_PARCELAS;
     campos.parcelas.value = '1';

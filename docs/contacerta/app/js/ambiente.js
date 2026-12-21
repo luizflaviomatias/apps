@@ -9,6 +9,9 @@ export const ENDERECO_DA_COTACAO_AO_VIVO = 'https://economia.awesomeapi.com.br/j
 /** Reserva: cotação publicada pela landing page (repositório apps) na abertura e no fechamento do mercado. */
 export const ENDERECO_DA_COTACAO_DO_DOLAR = 'https://luizflaviomatias.github.io/apps/cotacoes/dolar.json';
 
+/** Cadastro público de empresas (BrasilAPI): nome e ramo (CNAE) da loja de um cupom fiscal, pelo CNPJ. */
+export const ENDERECO_DA_CONSULTA_DE_CNPJ = 'https://brasilapi.com.br/api/cnpj/v1/';
+
 /** Serviço que entrega a licença de quem assinou (repositório licencas, no Cloudflare Workers). */
 export const ENDERECO_DO_EMISSOR_DE_LICENCAS = 'https://licencas.luizflaviomatias.workers.dev';
 /** Payment Link do Stripe da assinatura mensal do ContaCerta. */

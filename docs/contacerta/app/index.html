@@ -263,6 +263,10 @@
   <dialog id="dialogo-lancamento" class="dialogo">
     <form>
       <h2 data-campo="titulo">Novo lançamento</h2>
+      <button type="submit" value="ler-cupom" formnovalidate class="botao-ler-cupom" data-campo="ler-cupom" hidden>
+        <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h4v4H7zM13 8h4M13 12h4M7 16h10"/></svg>
+        <span data-i18n="cupom.lerCupom">Ler cupom fiscal</span>
+      </button>
       <label><span data-i18n="dialogo.descricao">Descrição</span>
         <input name="descricao" maxlength="60" autocomplete="off" enterkeyhint="next">
       </label>
@@ -281,6 +285,50 @@
         <legend data-i18n="categoria.titulo">Categoria</legend>
         <button type="button" class="campo-de-escolha" data-campo="escolher-categoria" aria-haspopup="dialog"></button>
       </fieldset>
+      <p class="dialogo__erro" data-campo="erro" role="alert"></p>
+      <div class="dialogo__acoes">
+        <button type="submit" value="cancelar" formnovalidate class="botao-secundario" data-i18n="dialogo.cancelar">Cancelar</button>
+        <button type="submit" value="salvar" class="botao-primario" data-i18n="dialogo.salvar">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-origem-cupom" class="dialogo" aria-labelledby="titulo-origem-cupom">
+    <form>
+      <h2 id="titulo-origem-cupom" data-i18n="cupom.lerCupom">Ler cupom fiscal</h2>
+      <p class="dialogo__aviso" data-i18n="cupom.explicacao">O app lê o QR Code do cupom, descobre a loja, o valor e a categoria, e mostra tudo para você conferir antes de salvar.</p>
+      <div class="opcoes-do-cupom">
+        <button type="submit" value="escanear" class="botao-primario" data-i18n="cupom.escanear">Escanear o QR Code</button>
+        <button type="submit" value="tirarFoto" class="botao-secundario" data-i18n="cupom.tirarFoto">Tirar foto do cupom</button>
+        <button type="submit" value="escolherFoto" class="botao-secundario" data-i18n="cupom.escolherFoto">Escolher uma foto</button>
+      </div>
+      <div class="dialogo__acoes">
+        <button type="submit" value="cancelar" formnovalidate class="botao-secundario" data-i18n="dialogo.cancelar">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+  <input type="file" id="foto-do-cupom-camera" accept="image/*" capture="environment" hidden>
+  <input type="file" id="foto-do-cupom-galeria" accept="image/*" hidden>
+
+  <dialog id="dialogo-conferir-cupom" class="dialogo" aria-labelledby="titulo-conferir-cupom">
+    <form>
+      <h2 id="titulo-conferir-cupom" data-i18n="cupom.conferir">Conferir o cupom</h2>
+      <p class="dialogo__aviso" data-campo="observacoes" aria-live="polite"></p>
+      <label><span data-i18n="cupom.loja">Loja</span>
+        <input name="descricao" maxlength="60" autocomplete="off" enterkeyhint="next">
+      </label>
+      <label><span data-campo="rotulo-valor">Valor</span>
+        <input name="valor" inputmode="decimal" autocomplete="off" enterkeyhint="next">
+      </label>
+      <label><span data-i18n="dialogo.dia">Dia</span>
+        <input name="dia" type="number" inputmode="numeric">
+      </label>
+      <p class="dialogo__dica" data-campo="mes"></p>
+      <fieldset class="campo-categoria">
+        <legend data-i18n="categoria.titulo">Categoria</legend>
+        <button type="button" class="campo-de-escolha" data-campo="escolher-categoria" aria-haspopup="dialog"></button>
+      </fieldset>
+      <label class="opcao-marcar"><input type="checkbox" name="pago"> <span data-i18n="cupom.pago">Já está pago</span></label>
       <p class="dialogo__erro" data-campo="erro" role="alert"></p>
       <div class="dialogo__acoes">
         <button type="submit" value="cancelar" formnovalidate class="botao-secundario" data-i18n="dialogo.cancelar">Cancelar</button>

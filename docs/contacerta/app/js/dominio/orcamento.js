@@ -80,13 +80,14 @@ export function ehMesPosterior(mes, referencia) {
 /**
  * Cópias (com ids novos) dos lançamentos de `origem` para `destino`, que precisa ser um mês seguinte.
  * Dias que não existem no destino (ex.: 30 em fevereiro) vão para o último dia do mês.
- * As cópias chegam como não pagas: o pagamento de um mês não quita o do outro.
+ * As cópias chegam como não pagas (o pagamento de um mês não quita o do outro) e sem a chave do cupom.
  * Parcelas de compras parceladas não são copiadas: cada mês já tem a sua (ver `mesclarCopiaNoDestino`).
  */
 export function copiarLancamentosParaMes(lancamentos, { origem, destino, gerarId }) {
   if (!ehMesPosterior(destino, origem)) throw new ErroCopiaParaMesAnterior(origem, destino);
   return lancamentos.filter((lancamento) => lancamento.parcela === undefined).map((lancamento) => criarLancamento({
     ...lancamento,
+    chaveDoCupom: undefined,
     id: gerarId(),
     pago: false,
     dia: limitarDiaAoMes(lancamento.dia, destino.ano, destino.mes),
@@ -134,7 +135,7 @@ export function repetirNosMesesSeguintes(lancamento, { mesDeOrigem, meses, lanca
     const atuais = lancamentosDoMes(destino);
     if (atuais.some((item) => item.recorrencia === lancamento.recorrencia)) return [];
     const copia = criarLancamento({
-      ...lancamento, id: gerarId(), pago: false, dia: limitarDiaAoMes(lancamento.dia, destino.ano, destino.mes),
+      ...lancamento, chaveDoCupom: undefined, id: gerarId(), pago: false, dia: limitarDiaAoMes(lancamento.dia, destino.ano, destino.mes),
     });
     return [{ ...destino, lancamentos: [...atuais, copia] }];
   });
@@ -145,9 +146,12 @@ export function repetirNosMesesSeguintes(lancamento, { mesDeOrigem, meses, lanca
  * `categoria` é só dos gastos e é opcional: sem ela, o gasto aparece como "sem categoria" nos gráficos.
  * `parcela` ({ grupo, numero, total }) marca uma parcela de compra parcelada, espalhada pelos meses.
  * `recorrencia` (um id) liga as cópias de uma conta fixa que se repete todo mês.
- * Os dois são opcionais: dados salvos antes deles chegam sem eles e continuam valendo.
+ * `chaveDoCupom` (a chave de acesso de 44 posições) marca o gasto lançado pela leitura de um cupom fiscal.
+ * Todos são opcionais: dados salvos antes deles chegam sem eles e continuam valendo.
  */
-export function criarLancamento({ id, descricao, tipo, valorCentavos, dia, pago = false, categoria, parcela, recorrencia }) {
+export function criarLancamento({
+  id, descricao, tipo, valorCentavos, dia, pago = false, categoria, parcela, recorrencia, chaveDoCupom,
+}) {
   const descricaoLimpa = String(descricao ?? '').trim();
   if (!id) throw new ErroLancamentoInvalido('id ausente');
   if (descricaoLimpa === '') throw new ErroLancamentoInvalido('descrição vazia');
@@ -165,13 +169,20 @@ export function criarLancamento({ id, descricao, tipo, valorCentavos, dia, pago 
   if (recorrencia !== undefined && (typeof recorrencia !== 'string' || recorrencia === '')) {
     throw new ErroLancamentoInvalido(`recorrência ${recorrencia}`);
   }
+  if (chaveDoCupom !== undefined && !ehChaveDoCupom(chaveDoCupom)) throw new ErroLancamentoInvalido(`chave do cupom ${chaveDoCupom}`);
   const categoriaDoGasto = tipo === TIPO.DESPESA && categoria !== undefined ? { categoria } : {};
   const daParcela = tipo === TIPO.DESPESA && parcela !== undefined
     ? { parcela: Object.freeze({ grupo: parcela.grupo, numero: parcela.numero, total: parcela.total }) } : {};
   const daRecorrencia = recorrencia !== undefined ? { recorrencia } : {};
+  const doCupom = tipo === TIPO.DESPESA && chaveDoCupom !== undefined ? { chaveDoCupom } : {};
   return Object.freeze({
-    id, descricao: descricaoLimpa, tipo, valorCentavos, dia, pago, ...categoriaDoGasto, ...daParcela, ...daRecorrencia,
+    id, descricao: descricaoLimpa, tipo, valorCentavos, dia, pago, ...categoriaDoGasto, ...daParcela, ...daRecorrencia, ...doCupom,
   });
+}
+
+/** Só o formato (44 letras e números); a chave já foi conferida na leitura do cupom. */
+function ehChaveDoCupom(chave) {
+  return typeof chave === 'string' && /^[0-9A-Z]{44}$/.test(chave);
 }
 
 function ehParcelaValida(parcela) {

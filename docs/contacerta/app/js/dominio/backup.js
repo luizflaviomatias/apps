@@ -13,6 +13,8 @@ const CHAVE_DAS_PREFERENCIAS = 'contacerta:preferencias';
 const CHAVE_DO_PLANEJAMENTO = 'contacerta:planejamento';
 /** Cadastro de categorias dos gastos (desde a 3.18.0; sem ele, valem as categorias iniciais). */
 const CHAVE_DAS_CATEGORIAS = 'contacerta:categorias';
+/** Lojas já lidas em cupons: nome, ramo e a categoria usada da última vez (desde a 3.19.0). */
+const CHAVE_DAS_LOJAS = 'contacerta:lojas';
 const MESES_NO_ANO = 12;
 const ANO_NA_CHAVE = /^\d{4}$/;
 
@@ -40,7 +42,7 @@ export class ErroBackupRecusado extends Error {
 /** Mudou algo que entra no backup? (a cotação do dólar, por exemplo, não entra) */
 export function entraNoBackup(chave) {
   return chave.startsWith(PREFIXO_DO_ANO) || chave === CHAVE_DAS_TAREFAS || chave === CHAVE_DAS_PREFERENCIAS
-    || chave === CHAVE_DO_PLANEJAMENTO || chave === CHAVE_DAS_CATEGORIAS
+    || chave === CHAVE_DO_PLANEJAMENTO || chave === CHAVE_DAS_CATEGORIAS || chave === CHAVE_DAS_LOJAS
     || Object.values(CHAVES_DA_IDENTIDADE).includes(chave);
 }
 
@@ -70,6 +72,7 @@ export function montarBackup(entradas, { versaoDoApp, geradoEm }) {
     preferencias: lerJson(entradas[CHAVE_DAS_PREFERENCIAS]) ?? {},
     ...comPlanejamento(lerJson(entradas[CHAVE_DO_PLANEJAMENTO])),
     ...comCategorias(lerJson(entradas[CHAVE_DAS_CATEGORIAS])),
+    ...comLojas(lerJson(entradas[CHAVE_DAS_LOJAS])),
   };
   return { app: APP_DO_BACKUP, formato: FORMATO_DO_BACKUP, versaoDoApp, geradoEm, contagens: contar(dados), dados };
 }
@@ -94,6 +97,11 @@ function comPlanejamento(planejamento) {
 /** O cadastro de categorias só entra quando a pessoa já mexeu nele (e ele é legível). */
 function comCategorias(categorias) {
   return Array.isArray(categorias) ? { categorias } : {};
+}
+
+/** As lojas só entram quando a pessoa já leu algum cupom (e elas são legíveis). */
+function comLojas(lojas) {
+  return ehObjeto(lojas) ? { lojas } : {};
 }
 
 function contar({ anos, tarefas }) {
@@ -134,6 +142,7 @@ export function lerBackup(texto) {
   if (dados.categorias !== undefined && !Array.isArray(dados.categorias)) {
     throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'categorias ilegíveis');
   }
+  if (dados.lojas !== undefined && !ehObjeto(dados.lojas)) throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'lojas ilegíveis');
   return backup;
 }
 
@@ -177,11 +186,14 @@ export function planejarRestauracao(entradasAtuais, backup, identidade) {
   gravar[CHAVE_DAS_PREFERENCIAS] = JSON.stringify(backup.dados.preferencias);
   if (backup.dados.planejamento !== undefined) gravar[CHAVE_DO_PLANEJAMENTO] = JSON.stringify(backup.dados.planejamento);
   if (backup.dados.categorias !== undefined) gravar[CHAVE_DAS_CATEGORIAS] = JSON.stringify(backup.dados.categorias);
+  if (backup.dados.lojas !== undefined) gravar[CHAVE_DAS_LOJAS] = JSON.stringify(backup.dados.lojas);
   for (const [campo, chave] of Object.entries(CHAVES_DA_IDENTIDADE)) {
     if (identidade?.[campo]) gravar[chave] = identidade[campo];
   }
   // Backup sem cadastro de categorias (de antes da 3.18.0, ou de quem nunca mexeu nele): volta a carga inicial.
-  const apagar = Object.keys(entradasAtuais).filter((chave) => (chave.startsWith(PREFIXO_DO_ANO) || chave === CHAVE_DAS_CATEGORIAS)
+  // Sem lojas (de antes da 3.19.0): o app esquece as lojas, como num aparelho novo.
+  const substituidas = [CHAVE_DAS_CATEGORIAS, CHAVE_DAS_LOJAS];
+  const apagar = Object.keys(entradasAtuais).filter((chave) => (chave.startsWith(PREFIXO_DO_ANO) || substituidas.includes(chave))
     && !(chave in gravar));
   return { gravar, apagar };
 }

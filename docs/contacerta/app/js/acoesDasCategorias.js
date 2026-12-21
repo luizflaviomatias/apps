@@ -37,11 +37,15 @@ export function criarAcoesDasCategorias({
     aoSalvar();
   }
 
-  /** @param {{ nome: string, grupo: string, exemplos?: string }} dados */
+  /**
+   * @param {{ nome: string, grupo: string, exemplos?: string }} dados
+   * @returns {string} o id da categoria criada
+   */
   function incluir(dados) {
     const nova = criarCategoria({ ...dados, id: gerarId() });
     conferirNome(nova.nome);
     salvar(incluirCategoria(repositorio.obter(), nova), 'categorias.incluida');
+    return nova.id;
   }
 
   /** @param {{ nome?: string, grupo?: string, exemplos?: string }} alteracoes */

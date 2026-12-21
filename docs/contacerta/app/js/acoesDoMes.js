@@ -10,10 +10,11 @@ const MESES_DA_RECORRENCIA = 11;
 /**
  * O que a pessoa faz com os lançamentos do mês aberto: incluir, alterar, categorizar, marcar como pago, excluir e copiar.
  * Cada ação salva e pede para a tela se redesenhar; erros de armazenamento são tratados por quem chama.
+ * `aoLerCupom` é chamado quando a pessoa escolhe "Ler cupom fiscal" na janela de novo gasto.
  */
 export function criarAcoesDoMes({
   repositorio, mesAberto, local, gerarId, dialogoLancamento, seletorDeCategoria, dialogoCopia, confirmacao, aviso,
-  aoSalvar, aoDigitarValor,
+  aoSalvar, aoDigitarValor, aoLerCupom,
 }) {
   function lancamentosDoMes() {
     const { ano, mes } = mesAberto();
@@ -97,6 +98,7 @@ export function criarAcoesDoMes({
   async function incluir(tipo, intervalo) {
     const digitado = await dialogoLancamento.abrir({ tipo, intervalo, diaSugerido: intervalo.primeiroDia });
     if (!digitado) return;
+    if (digitado.lerCupom) return aoLerCupom();
     const { parcelas = 1, repetir = false, ...dados } = digitado;
     const dia = Math.min(Math.max(dados.dia, intervalo.primeiroDia), intervalo.ultimoDia);
     if (parcelas > 1) return incluirParcelado({ ...dados, dia }, parcelas);
