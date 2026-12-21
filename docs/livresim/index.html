@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LivreSim (antigo ContaCerta): dinheiro em ordem, cabeça livre</title>
+  <meta name="description" content="LivreSim, o antigo ContaCerta: anote o que entra e o que sai, veja as contas do mês e saiba quanto sobra. Funciona sem internet, em português. Android e iPhone.">
+  <link rel="canonical" href="https://luizflaviomatias.github.io/apps/livresim/">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="../contacerta/app/icones/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="../contacerta/app/icones/icone-180.png">
+  <style>
+    :root {
+      --fundo: #f8fafc;
+      --superficie: #ffffff;
+      --titulo: #0f172a;
+      --texto: #1e293b;
+      --texto-suave: #475569;
+      --borda: #e2e8f0;
+      --marca: #0f766e;
+      --marca-viva: #10b981;
+      --marca-menta: #0d9488;
+      --marca-texto: #0f766e;
+      --marca-suave: #ecfdf5;
+      --sobre-marca: #ffffff;
+      --sobre-marca-suave: #ccfbf1;
+      --destaque: #fbbf24;
+      --sobre-destaque: #422006;
+      --receita: #15803d;
+      --despesa: #be185d;
+      --raio: 20px;
+      --sombra: 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px rgb(15 23 42 / .06);
+      --largura: 1040px;
+      --fonte-titulo: "Plus Jakarta Sans", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --fonte-texto: "Inter", "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fundo: #0f172a;
+        --superficie: #1e293b;
+        --titulo: #f8fafc;
+        --texto: #f1f5f9;
+        --texto-suave: #94a3b8;
+        --borda: #334155;
+        --marca: #115e59;
+        --marca-texto: #34d399;
+        --marca-suave: #134e4a;
+        --receita: #5bd08a;
+        --despesa: #ff7eb0;
+        --sombra: none;
+        color-scheme: dark;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0; background: var(--fundo); color: var(--texto);
+      font: 18px/1.6 var(--fonte-texto); font-variant-numeric: tabular-nums;
+    }
+    h1, h2, h3 { font-family: var(--fonte-titulo); color: var(--titulo); }
+    a { color: var(--marca-texto); }
+    img, svg { display: block; }
+    .conteiner { width: min(100% - 32px, var(--largura)); margin-inline: auto; }
+    .icone { width: 24px; height: 24px; flex: none; }
+    :focus-visible { outline: 3px solid var(--destaque); outline-offset: 3px; border-radius: 6px; }
+
+    /* Topo fixo */
+    .barra { position: sticky; top: 0; z-index: 10; background: var(--marca); color: var(--sobre-marca); }
+    .barra .conteiner { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+    .barra .marca img { height: 40px; width: auto; }
+    .barra nav { margin-left: auto; display: flex; gap: 4px; }
+    .barra nav a {
+      color: var(--sobre-marca-suave); text-decoration: none; font-weight: 600; font-size: 1rem;
+      padding: 10px 12px; border-radius: 10px;
+    }
+    .barra nav a:hover { background: rgb(255 255 255 / .12); color: var(--sobre-marca); }
+    @media (max-width: 720px) { .barra nav .opcional { display: none; } }
+
+    /* Abertura */
+    .abertura { background: linear-gradient(160deg, var(--marca) 0%, #115e59 100%); color: var(--sobre-marca); padding: 40px 0 72px; overflow: hidden; }
+    .abertura .conteiner { display: grid; gap: 40px; align-items: center; }
+    @media (min-width: 880px) { .abertura .conteiner { grid-template-columns: 1.1fr .9fr; } }
+    .abertura .logotipo { width: min(320px, 80%); height: auto; margin: 0 0 20px; }
+    .abertura h1 { margin: 0 0 14px; color: var(--sobre-marca); font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.12; letter-spacing: -.02em; }
+    .abertura p.chamada { margin: 0 0 28px; font-size: 1.2rem; color: var(--sobre-marca-suave); max-width: 32em; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 12px; }
+    .botao {
+      display: inline-flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 24px;
+      border-radius: 16px; font-weight: 800; font-size: 1.08rem; text-decoration: none;
+    }
+    .botao--principal { background: var(--destaque); color: var(--sobre-destaque); box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
+    .botao--principal:hover { filter: brightness(1.05); }
+    .botao--claro { background: rgb(255 255 255 / .16); color: var(--sobre-marca); }
+    .botao--claro:hover { background: rgb(255 255 255 / .24); }
+    .botao--verde { background: var(--marca); color: var(--sobre-marca); }
+    .botao small { display: block; font-weight: 600; font-size: .8rem; opacity: .85; line-height: 1.1; }
+    .botao span { line-height: 1.15; }
+    .nome-antigo { margin: 18px 0 0; font-size: .95rem; color: var(--sobre-marca-suave); }
+
+    /* Celular ilustrativo (desenhado em HTML, não é captura de tela) */
+    .celular {
+      width: min(300px, 82vw); margin-inline: auto; padding: 12px; border-radius: 42px;
+      background: #0b1220; box-shadow: 0 30px 60px rgb(0 0 0 / .35); transform: rotate(-2deg);
+    }
+    .tela { border-radius: 32px; overflow: hidden; background: #f8fafc; color: #1e293b; font-size: 11px; line-height: 1.3; }
+    .tela__topo { display: flex; align-items: center; gap: 6px; padding: 14px 12px 10px; background: #0f766e; color: #fff; font-weight: 800; }
+    .tela__topo img { width: 18px; height: 18px; border-radius: 5px; }
+    .tela__topo em { font-style: normal; color: #fbbf24; }
+    .tela__topo b { margin-left: auto; font-size: 10px; opacity: .85; }
+    .tela__meses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px; padding: 8px; border-radius: 14px; background: #0f766e; }
+    .tela__meses span { padding: 5px 0; border-radius: 7px; background: rgb(255 255 255 / .16); color: #fff; text-align: center; font-weight: 700; font-size: 9px; }
+    .tela__meses .ativo { background: #fbbf24; color: #422006; }
+    .tela__cartao { margin: 0 10px 10px; padding: 10px; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; }
+    .tela__cartao h4 { margin: 0 0 6px; color: #0f766e; font-size: 11px; }
+    .tela__linha { display: grid; grid-template-columns: 14px 1fr auto; gap: 6px; align-items: center; padding: 5px 0; border-top: 1px solid #f1f5f9; }
+    .tela__linha:first-of-type { border-top: 0; }
+    .tela__linha i { width: 12px; height: 12px; border-radius: 4px; border: 1.5px solid #cbd5e1; }
+    .tela__linha.paga i { background: #10b981; border-color: #10b981; }
+    .tela__linha.paga span, .tela__linha.paga b { text-decoration: line-through; opacity: .5; }
+    .tela__resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 10px 14px; padding: 8px; border-radius: 14px; background: #0f766e; color: #fff; }
+    .tela__resumo small { display: block; color: #ccfbf1; font-size: 8px; }
+    .tela__resumo b { font-size: 10px; }
+
+    /* Seções */
+    section { padding: 64px 0; }
+    section + section { padding-top: 0; }
+    .titulo-secao { margin: 0 0 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.2; letter-spacing: -.01em; }
+    .subtitulo-secao { margin: 0 0 28px; color: var(--texto-suave); font-size: 1.1rem; max-width: 38em; }
+    .grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+    .cartao { padding: 24px; border-radius: var(--raio); background: var(--superficie); border: 1px solid var(--borda); box-shadow: var(--sombra); }
+    .cartao h3 { margin: 12px 0 6px; font-size: 1.2rem; }
+    .cartao p { margin: 0; color: var(--texto-suave); }
+    .icone-grande {
+      display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
+      background: var(--marca-suave); color: var(--marca-texto);
+    }
+    .icone-grande .icone { width: 28px; height: 28px; }
+
+    /* Passos */
+    .passos { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: passo; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+    .passos li {
+      counter-increment: passo; display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: start;
+      padding: 20px; border-radius: var(--raio); background: var(--superficie); border: 1px solid var(--borda);
+    }
+    .passos li::before {
+      content: counter(passo); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+      background: var(--marca); color: var(--sobre-marca); font: 800 1.3rem var(--fonte-titulo);
+    }
+    .passos strong { display: block; font-size: 1.15rem; color: var(--titulo); }
+    .passos span { color: var(--texto-suave); }
+
+    /* Ver tudo */
+    .ver-tudo { margin-top: 20px; }
+    .ver-tudo > summary {
+      display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 22px; border-radius: 16px;
+      background: var(--marca); color: var(--sobre-marca); font-weight: 800; font-size: 1.05rem; cursor: pointer; list-style: none;
+    }
+    .ver-tudo > summary::-webkit-details-marker { display: none; }
+    .ver-tudo[open] > summary { margin-bottom: 20px; }
+    .lista-recursos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin: 0; padding: 0; list-style: none; }
+    .lista-recursos li { padding: 16px 18px; border-radius: 16px; background: var(--superficie); border: 1px solid var(--borda); color: var(--texto-suave); }
+    .lista-recursos strong { display: block; color: var(--titulo); }
+
+    /* Preço */
+    .preco { display: grid; gap: 8px; padding: 32px; border-radius: 24px; background: var(--superficie); border: 2px solid var(--marca-viva); box-shadow: var(--sombra); max-width: 620px; }
+    .preco .valor { margin: 0; font: 800 clamp(2.4rem, 8vw, 3.4rem)/1.1 var(--fonte-titulo); color: var(--titulo); }
+    .preco .valor small { font-size: .45em; font-weight: 700; color: var(--texto-suave); }
+    .preco p { margin: 0; font-size: 1.25rem; }
+    .preco .cancele { font-weight: 800; color: var(--marca-texto); }
+
+    /* Dados */
+    .dados { background: var(--marca-suave); padding: 56px 0; }
+    .dados .grade .cartao { box-shadow: none; }
+
+    /* Download */
+    .download { background: var(--marca); color: var(--sobre-marca); padding: 64px 0; }
+    .download .titulo-secao { color: var(--sobre-marca); }
+    .download .subtitulo-secao { color: var(--sobre-marca-suave); }
+    .plataformas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+    .plataforma { display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: var(--raio); background: var(--superficie); color: var(--texto); }
+    .plataforma h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.3rem; }
+    .plataforma ol { margin: 0; padding-left: 22px; color: var(--texto-suave); }
+    .plataforma ol li + li { margin-top: 4px; }
+    .plataforma .botao { margin-top: auto; align-self: flex-start; }
+    .detalhe-download { margin: 0; font-size: .95rem; color: var(--texto-suave); }
+
+    /* Dúvidas */
+    .perguntas { display: grid; gap: 10px; }
+    .perguntas details { border-radius: 16px; background: var(--superficie); border: 1px solid var(--borda); }
+    .perguntas summary {
+      cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px;
+      padding: 18px 20px; font-weight: 700; font-size: 1.1rem; color: var(--titulo);
+    }
+    .perguntas summary::-webkit-details-marker { display: none; }
+    .perguntas summary::after { content: "+"; color: var(--marca-texto); font-size: 1.5rem; line-height: 1; }
+    .perguntas details[open] summary::after { content: "−"; }
+    .perguntas details p { margin: 0; padding: 0 20px 18px; color: var(--texto-suave); }
+
+    footer { padding: 32px 0 48px; color: var(--texto-suave); font-size: .95rem; border-top: 1px solid var(--borda); }
+    footer .conteiner { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+  </style>
+  <link rel="stylesheet" href="../contacerta/tutoriais/tutorial.css">
+  <script type="module" src="../contacerta/tutoriais/tutorial.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-anotar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/></g></symbol>
+      <symbol id="i-sino" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g></symbol>
+      <symbol id="i-sobra" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></g></symbol>
+      <symbol id="i-quinzena" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 10v11"/></g></symbol>
+      <symbol id="i-comparar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></g></symbol>
+      <symbol id="i-offline" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M3 3l18 18"/></g></symbol>
+      <symbol id="i-celular" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></g></symbol>
+      <symbol id="i-cadeado" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+      <symbol id="i-calendario" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></g></symbol>
+      <symbol id="i-android" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10a7 7 0 0 1 14 0v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M7 4l1.5 2.5M17 4l-1.5 2.5M9.5 12h.01M14.5 12h.01"/></g></symbol>
+      <symbol id="i-apple" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c1.5-1.5 4-1.6 5.5-.3-1.6 1-2.3 2.5-2.1 4.3.2 1.6 1.2 2.8 2.6 3.4-.8 2.6-2.4 5.1-4 5.1-1.2 0-1.6-.7-3-.7s-1.9.7-3 .7c-2 0-4.5-4.3-4.5-8 0-3.1 2-4.9 4-4.9 1.3 0 2.1.7 2.5.7z"/><path d="M12 7c0-2 1.3-3.6 3-4"/></g></symbol>
+      <symbol id="i-web" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></g></symbol>
+      <symbol id="i-baixar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></g></symbol>
+      <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="barra">
+    <div class="conteiner">
+      <a class="marca" href="#inicio"><img src="livresim-logotipo-claro.svg" alt="Livre Sim" width="165" height="40"></a>
+      <nav aria-label="Partes da página">
+        <a class="opcional" href="#como-funciona">Como funciona</a>
+        <a class="opcional" href="#preco">Preço</a>
+        <a class="opcional" href="#duvidas">Dúvidas</a>
+        <a href="#baixar">Baixar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <div class="abertura">
+      <div class="conteiner">
+        <div>
+          <img class="logotipo" src="livresim-logotipo-claro.svg" alt="Livre Sim" width="320" height="77">
+          <h1>Dinheiro em ordem, cabeça livre.</h1>
+          <p class="chamada">
+            Anote o que entra e o que sai, veja as contas do mês e saiba quanto sobra.
+            Simples, em português e com letra grande.
+          </p>
+          <div class="acoes">
+            <a class="botao botao--principal" href="https://github.com/luizflaviomatias/apps/releases" data-download-android>
+              <svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg>
+              <span>Baixar para Android<small data-detalhe-android>Arquivo APK</small></span>
+            </a>
+            <a class="botao botao--claro" href="#iphone">
+              <svg class="icone" aria-hidden="true"><use href="#i-apple"/></svg>
+              <span>Usar no iPhone</span>
+            </a>
+          </div>
+          <p class="nome-antigo">O LivreSim é o novo nome do ContaCerta.</p>
+        </div>
+
+        <div class="celular" role="img" aria-label="Desenho da tela do LivreSim com os meses do ano, as contas da quinzena e quanto sobra">
+          <div class="tela" aria-hidden="true">
+            <div class="tela__topo"><img src="livresim-icone.svg" alt=""><span>Livre<em>$</em>im</span><b>Quinzena</b><span>☰</span></div>
+            <div class="tela__meses">
+              <span>Jan</span><span>Fev</span><span>Mar</span><span>Abr</span>
+              <span>Mai</span><span>Jun</span><span>Jul</span><span>Ago</span>
+              <span>Set</span><span>Out</span><span>Nov</span><span class="ativo">Dez</span>
+            </div>
+            <div class="tela__cartao">
+              <h4>1ª quinzena · Gastos</h4>
+              <div class="tela__linha paga"><i></i><span>Aluguel</span><b>R$ 900,00</b></div>
+              <div class="tela__linha paga"><i></i><span>Luz</span><b>R$ 148,30</b></div>
+              <div class="tela__linha"><i></i><span>Internet</span><b>R$ 99,90</b></div>
+              <div class="tela__linha"><i></i><span>Mercado</span><b>R$ 640,00</b></div>
+              <div class="tela__linha"><i></i><span>Farmácia</span><b>R$ 85,40</b></div>
+            </div>
+            <div class="tela__resumo">
+              <div><small>Entrou</small><b>R$ 3.000</b></div>
+              <div><small>Saiu</small><b>R$ 1.873</b></div>
+              <div><small>Sobra</small><b>R$ 1.127</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="para-quem" aria-labelledby="titulo-para-quem">
+      <div class="conteiner">
+        <h2 class="titulo-secao" id="titulo-para-quem">Para quem é</h2>
+        <p class="subtitulo-secao">Para quem quer saber, sem conta difícil, para onde vai o dinheiro do mês.</p>
+        <div class="grade">
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-calendario"/></svg></span>
+            <h3>Recebe uma vez por mês</h3>
+            <p>O mês inteiro num lugar só, do dia 1 ao último dia. Você vê tudo o que entrou e tudo o que saiu.</p>
+          </article>
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-quinzena"/></svg></span>
+            <h3>Recebe em duas vezes</h3>
+            <p>Adiantamento e salário? O mês fica dividido em duas quinzenas, cada uma com quanto sobra.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="como-funciona" aria-labelledby="titulo-como-funciona">
+      <div class="conteiner">
+        <h2 class="titulo-secao" id="titulo-como-funciona">Como funciona, em 3 passos</h2>
+        <p class="subtitulo-secao">O app já vem com as contas mais comuns da casa. É só pôr os valores.</p>
+        <ol class="passos">
+          <li><div><strong>Anote o que entra</strong><span>Salário, adiantamento, bico: toque no valor e digite.</span></div></li>
+          <li><div><strong>Anote as contas</strong><span>Aluguel, luz, mercado, cartão. Pagou? Marque a caixinha e a conta fica riscada.</span></div></li>
+          <li><div><strong>Veja quanto sobra</strong><span>O app faz a conta na hora e mostra quanto ainda tem para o resto do mês.</span></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="recursos" aria-labelledby="titulo-recursos">
+      <div class="conteiner">
+        <h2 class="titulo-secao" id="titulo-recursos">O que o app faz</h2>
+        <p class="subtitulo-secao">Feito para ser fácil, mesmo para quem tem pouca prática com celular.</p>
+        <div class="grade">
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-anotar"/></svg></span>
+            <h3>Anota o que entra e o que sai</h3>
+            <p>Salário, bicos, contas e compras, tudo num lugar só.</p>
+          </article>
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-sino"/></svg></span>
+            <h3>Lembra das contas</h3>
+            <p>Avisa no dia em que cada conta vence.</p>
+          </article>
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-sobra"/></svg></span>
+            <h3>Mostra quanto sobra</h3>
+            <p>Você vê na hora quanto ainda tem para o resto do mês.</p>
+          </article>
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-quinzena"/></svg></span>
+            <h3>Do seu jeito</h3>
+            <p>Por mês, ou por quinzena para quem recebe adiantamento e salário.</p>
+          </article>
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-comparar"/></svg></span>
+            <h3>Compara com o mês passado</h3>
+            <p>Mostra se você gastou mais ou menos.</p>
+          </article>
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-offline"/></svg></span>
+            <h3>Funciona sem internet</h3>
+            <p>Seus dados ficam no seu celular, só com você.</p>
+          </article>
+        </div>
+
+        <details class="ver-tudo">
+          <summary><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Ver tudo o que o app faz</summary>
+          <ul class="lista-recursos">
+            <li><strong>Contas a pagar</strong>Quanto falta pagar no mês, com as contas atrasadas, as de hoje, as próximas e as já pagas.</li>
+            <li><strong>Conta atrasada não some</strong>Conta sem marca de paga dos meses anteriores aparece no mês de hoje.</li>
+            <li><strong>Copiar para os próximos meses</strong>Leva os lançamentos para os meses seguintes com um toque. As cópias chegam como não pagas.</li>
+            <li><strong>Conta fixa e parcelas</strong>Marque “repete todo mês”, ou diga em quantas vezes foi a compra, e o app lança nos meses seguintes.</li>
+            <li><strong>Tipos de gasto</strong>Casa, mercado, transporte, saúde, lazer e outros, para ver para onde foi o dinheiro.</li>
+            <li><strong>Gráfico dos gastos</strong>Quanto foi para o básico, para o dia a dia e para guardar ou pagar dívidas.</li>
+            <li><strong>Gastos mês a mês</strong>Uma linha com o gasto de cada mês, comparando com outro ano e com a inflação.</li>
+            <li><strong>Resumo do ano</strong>Quanto entrou, quanto saiu, quanto sobrou e quanto foi guardado no ano.</li>
+            <li><strong>Planejamento</strong>Dinheiro guardado para imprevistos, limite por tipo de gasto, objetivos e dívidas, com qual pagar primeiro.</li>
+            <li><strong>Esconder os valores</strong>Toque no olho para abrir o app perto de outras pessoas sem mostrar quanto você tem.</li>
+            <li><strong>Trava do celular</strong>O app pode pedir a digital, o rosto ou o PIN do celular para abrir.</li>
+            <li><strong>Cópia de segurança</strong>No Android, o app guarda uma cópia sozinho; trocou de celular, seus dados voltam.</li>
+            <li><strong>Letra do tamanho que você usa</strong>O texto segue o tamanho de letra escolhido no celular.</li>
+            <li><strong>Tema claro ou escuro</strong>O escuro é mais confortável à noite.</li>
+            <li><strong>Três idiomas e três moedas</strong>Português, espanhol e inglês; real, euro ou dólar.</li>
+            <li><strong>Novidades chegam sozinhas</strong>O app baixa as melhorias e passa a usá-las na próxima vez que você abrir.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <section id="preco" aria-labelledby="titulo-preco">
+      <div class="conteiner">
+        <h2 class="titulo-secao" id="titulo-preco">Quanto custa</h2>
+        <div class="preco">
+          <p class="valor">R$ 3,99 <small>por mês</small></p>
+          <p>No cartão ou no Pix.</p>
+          <p class="cancele">Cancele quando quiser.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="dados" aria-labelledby="titulo-dados" role="region">
+      <div class="conteiner">
+        <h2 class="titulo-secao" id="titulo-dados">Seus dados são seus</h2>
+        <p class="subtitulo-secao">Sem cadastro, sem senha e sem anúncio.</p>
+        <div class="grade">
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-celular"/></svg></span>
+            <h3>Tudo fica no celular</h3>
+            <p>Os lançamentos ficam guardados no seu aparelho, não num servidor nosso.</p>
+          </article>
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-offline"/></svg></span>
+            <h3>Funciona sem internet</h3>
+            <p>Depois de instalado, o app abre e funciona mesmo sem conexão.</p>
+          </article>
+          <article class="cartao">
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-cadeado"/></svg></span>
+            <h3>Ninguém vê seus valores</h3>
+            <p>Nem a gente. No Android, a cópia de segurança vai para a sua própria conta Google.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <section id="tutorial" aria-labelledby="titulo-tutorial" data-tutorial style="padding-top:64px">
+      <div class="conteiner">
+        <h2 class="titulo-secao" id="titulo-tutorial">Tutorial em vídeo</h2>
+        <p class="subtitulo-secao">Em menos de dois minutos: do primeiro lançamento aos relatórios. O vídeo foi gravado quando o app ainda se chamava ContaCerta, mas é o mesmo app.</p>
+        <div class="tutorial">
+          <figure class="tutorial__video">
+            <video controls preload="none" playsinline width="720" height="1558" poster="../contacerta/tutoriais/contacerta-tutorial-poster.jpg"
+              aria-labelledby="titulo-tutorial" aria-describedby="nota-tutorial">
+              <source src="../contacerta/tutoriais/contacerta-tutorial.webm" type='video/webm; codecs="vp9"'>
+              <source src="../contacerta/tutoriais/contacerta-tutorial.mp4" type="video/mp4">
+              <track kind="captions" src="../contacerta/tutoriais/contacerta-tutorial.vtt" srclang="pt-BR" label="Português (Brasil)" default>
+              <track kind="chapters" src="../contacerta/tutoriais/contacerta-tutorial-capitulos.vtt" srclang="pt-BR" label="Capítulos">
+              <a href="../contacerta/tutoriais/contacerta-tutorial.mp4">Baixar o vídeo (MP4)</a>
+            </video>
+          </figure>
+          <div>
+            <h3>Capítulos</h3>
+            <ol class="tutorial__capitulos">
+              <li><button type="button" data-tempo="6.8"><span class="tutorial__tempo">0:06</span> Escolha como controlar</button></li>
+              <li><button type="button" data-tempo="15.8"><span class="tutorial__tempo">0:15</span> Anote o que entra e as contas</button></li>
+              <li><button type="button" data-tempo="47.3"><span class="tutorial__tempo">0:47</span> Marque o que já foi pago</button></li>
+              <li><button type="button" data-tempo="56.6"><span class="tutorial__tempo">0:56</span> Copie para os próximos meses</button></li>
+              <li><button type="button" data-tempo="67.8"><span class="tutorial__tempo">1:07</span> Veja os relatórios</button></li>
+              <li><button type="button" data-tempo="89.5"><span class="tutorial__tempo">1:29</span> Esconda os valores</button></li>
+            </ol>
+            <details class="tutorial__transcricao">
+              <summary>Ler a transcrição</summary>
+              <h4>Escolha como controlar</h4>
+              <p>Na primeira vez, escolha como você controla o dinheiro: por mês ou por quinzena. O app já vem com os gastos mais comuns. É só preencher os valores.</p>
+              <h4>Lance recebimentos e gastos</h4>
+              <p>Toque no valor e digite. Primeiro, o salário do mês. Depois, os gastos: aluguel, internet, mercado… Para um gasto que não está na lista, toque no + de Gastos. Dê um nome, o valor, o dia e a categoria.</p>
+              <h4>Marque o que já foi pago</h4>
+              <p>Pagou uma conta? Marque a caixinha ao lado dela. No fim da tela, o resumo mostra o que entrou, o que saiu e o saldo do mês.</p>
+              <h4>Copie para os próximos meses</h4>
+              <p>Os gastos se repetem? Copie este mês para os meses seguintes. O mês seguinte já vem marcado. Marque outros, se quiser, e toque em Copiar.</p>
+              <h4>Veja os relatórios</h4>
+              <p>No menu ficam os relatórios. Contas a pagar: o que já foi pago e o que ainda falta. Gráfico de gastos: para onde foi o dinheiro do mês. Resumo do ano: os totais de todos os meses.</p>
+              <h4>Esconda os valores</h4>
+              <p>Em público, toque no olho para esconder os valores. Toque de novo para mostrar.</p>
+            </details>
+            <p class="tutorial__nota" id="nota-tutorial">Vídeo narrado, com legendas. Valores de exemplo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="duvidas" aria-labelledby="titulo-duvidas">
+      <div class="conteiner">
+        <h2 class="titulo-secao" id="titulo-duvidas">Dúvidas</h2>
+        <div class="perguntas">
+          <details open>
+            <summary>O ContaCerta mudou de nome?</summary>
+            <p>Sim. Agora ele se chama LivreSim. É o mesmo app, do mesmo jeito, com os mesmos dados. No Android, é só tocar em Atualizar quando o app pedir. Não desinstale o app antigo.</p>
+          </details>
+          <details>
+            <summary>Preciso criar conta ou senha?</summary>
+            <p>Não. Basta instalar e usar. O app não pede e-mail, telefone nem senha.</p>
+          </details>
+          <details>
+            <summary>Se eu atualizar o app, perco o que já anotei?</summary>
+            <p>Não. Cada versão nova instala por cima da anterior e mantém tudo o que você já anotou.</p>
+          </details>
+          <details>
+            <summary>E se eu trocar de celular?</summary>
+            <p>No Android, o app guarda sozinho uma cópia de segurança, e o Backup do Google leva essa cópia para a sua conta. No celular novo, com a mesma conta Google, seus dados e a assinatura voltam sozinhos. Deixe ligado em Configurações → Google → Backup. No iPhone e no navegador, os dados ficam só naquele aparelho.</p>
+          </details>
+          <details>
+            <summary>Como ligo os avisos das contas?</summary>
+            <p>No Android, toque em “Ligar avisos” no convite que aparece no app, ou abra o menu (☰) → Preferências → Avisos no celular, e escolha o horário. Se o celular atrasar os avisos para economizar bateria, libere o LivreSim da economia de bateria.</p>
+          </details>
+          <details>
+            <summary>Como cancelo a assinatura ou troco o cartão?</summary>
+            <p>Abra o menu (☰) → Assinatura → Gerenciar ou cancelar assinatura. Entre com o e-mail que você usou ao assinar. O app continua liberado até o fim do mês que você já pagou.</p>
+          </details>
+          <details>
+            <summary>Por que o Android avisa sobre “apps desconhecidos”?</summary>
+            <p>Porque o LivreSim é instalado direto do site, e não pela Play Store. É um aviso normal do Android; basta permitir a instalação para o navegador que você usou.</p>
+          </details>
+          <details>
+            <summary>Tem na App Store?</summary>
+            <p>Ainda não. No iPhone, abra pelo Safari e adicione à tela de início: ele abre em tela cheia, com ícone, como um app comum.</p>
+          </details>
+          <details>
+            <summary>Eu usava o antigo “Orçamento Quinzenal”. E agora?</summary>
+            <p>No Android, o ContaCerta 3.0 instalou como um app novo, sem os lançamentos do Orçamento Quinzenal. Se ainda tiver o app antigo, passe os valores para o LivreSim e só depois desinstale o antigo.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="baixar" class="download" aria-labelledby="titulo-baixar">
+      <div class="conteiner">
+        <h2 class="titulo-secao" id="titulo-baixar">Baixe e comece agora</h2>
+        <p class="subtitulo-secao">Escolha o seu aparelho.</p>
+        <div class="plataformas">
+          <article class="plataforma">
+            <h3><svg class="icone" aria-hidden="true"><use href="#i-android"/></svg>Android</h3>
+            <ol>
+              <li>Toque em <strong>Baixar APK</strong>.</li>
+              <li>Abra o arquivo baixado.</li>
+              <li>Se o celular pedir, permita <em>instalar apps desconhecidos</em> para o navegador.</li>
+              <li>Toque em <strong>Instalar</strong>, ou em <strong>Atualizar</strong> se você já tem o ContaCerta.</li>
+            </ol>
+            <p class="detalhe-download" data-detalhe-android-completo>Versão mais recente.</p>
+            <a class="botao botao--principal" href="https://github.com/luizflaviomatias/apps/releases" data-download-android>
+              <svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg><span>Baixar APK</span>
+            </a>
+          </article>
+          <article class="plataforma" id="iphone">
+            <h3><svg class="icone" aria-hidden="true"><use href="#i-apple"/></svg>iPhone e iPad</h3>
+            <ol>
+              <li>Abra o link abaixo no <strong>Safari</strong>.</li>
+              <li>Toque em <strong>Compartilhar</strong> (quadrado com seta para cima).</li>
+              <li>Escolha <strong>Adicionar à Tela de Início</strong> e toque em <strong>Adicionar</strong>.</li>
+              <li>Abra o LivreSim pelo ícone na tela de início.</li>
+            </ol>
+            <p class="detalhe-download">Abrir pelo ícone é importante: assim o iPhone guarda os seus dados. Já tem o atalho do ContaCerta? Continue usando o mesmo.</p>
+            <a class="botao botao--verde" href="../contacerta/app/">
+              <svg class="icone" aria-hidden="true"><use href="#i-apple"/></svg><span>Abrir no iPhone</span>
+            </a>
+          </article>
+          <article class="plataforma">
+            <h3><svg class="icone" aria-hidden="true"><use href="#i-web"/></svg>Computador</h3>
+            <ol>
+              <li>Abra o app no Chrome, Edge ou Safari.</li>
+              <li>Para instalar, use o ícone de instalar na barra de endereço.</li>
+              <li>Os dados ficam guardados naquele navegador.</li>
+            </ol>
+            <a class="botao botao--verde" href="../contacerta/app/">
+              <svg class="icone" aria-hidden="true"><use href="#i-web"/></svg><span>Abrir no navegador</span>
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="conteiner">
+      <span>LivreSim (antigo ContaCerta) · Dinheiro em ordem, cabeça livre.</span>
+      <span><a href="../termos/livresim/">Termos de Uso</a> · <a href="../privacidade/livresim/">Privacidade</a> · <a href="https://github.com/luizflaviomatias/apps/releases">Todas as versões</a> · <a href="../">Outros apps</a></span>
+    </div>
+  </footer>
+
+  <script>
+    // Aponta os botões de Android para o APK publicado (versao.json, escrito pelo motor na pasta contacerta).
+    // Sem internet ou se a leitura falhar, os botões continuam levando à lista de versões.
+    (async function apontarParaOApkPublicado() {
+      try {
+        const resposta = await fetch('../contacerta/versao.json', { cache: 'no-cache' });
+        if (!resposta.ok) return;
+        const { android } = await resposta.json();
+        if (!android) return;
+        const arquivo = decodeURIComponent(android.url.split('/').pop());
+        const tamanhoEmMb = (android.tamanho / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+        for (const botao of document.querySelectorAll('[data-download-android]')) botao.href = android.url;
+        for (const detalhe of document.querySelectorAll('[data-detalhe-android]')) detalhe.textContent = `Versão ${android.versao} · ${tamanhoEmMb} MB`;
+        for (const detalhe of document.querySelectorAll('[data-detalhe-android-completo]')) {
+          detalhe.textContent = `Versão ${android.versao} · ${tamanhoEmMb} MB · arquivo ${arquivo}`;
+        }
+      } catch {
+        // Mantém o link para a lista de versões.
+      }
+    })();
+  </script>
+</body>
+</html>
