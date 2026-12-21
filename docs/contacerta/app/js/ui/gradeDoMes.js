@@ -23,9 +23,13 @@ const TEXTOS_DO_GRUPO = {
  * Gasto marcado como pago fica riscado e travado até ser desmarcado.
  * Cada gasto tem a etiqueta da categoria; ao tocar nela, `aoCategorizar` abre a troca.
  * Com os valores ocultos, o campo de valor mostra a máscara e não aceita digitação.
+ * Totais: o que entrou, o que foi gasto, o que foi guardado (reserva, poupança: não é gasto) e o que sobrou.
+ * No modo quinzenal, a sobra da 1ª quinzena entra no saldo da 2ª. A sobra dos meses anteriores do ano
+ * (`sobraAnterior`) aparece no resumo do mês, com o saldo acumulado.
  */
 export function criarGradeDoMes(container, { local, ...acoes }) {
   let periodosExibidos = [];
+  let sobraDosMesesAnteriores = 0;
 
   container.addEventListener('input', (evento) => {
     if (evento.target.matches('.campo-valor')) tratarDigitacaoDeValor(evento.target, acoes, local);
@@ -48,9 +52,10 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
     acoesDosBotoes[botao.dataset.acao]?.();
   });
 
-  /** @param {{ modo: string, ano: number, mes: number, lancamentos: object[], periodoAtivo: string }} dados */
-  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo }) {
+  /** @param {{ modo: string, ano: number, mes: number, lancamentos: object[], periodoAtivo: string, sobraAnterior?: number }} dados */
+  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo, sobraAnterior = 0 }) {
     const { t } = local;
+    sobraDosMesesAnteriores = sobraAnterior;
     periodosExibidos = periodosDoMes(modo, ano, mes);
     const periodoAberto = periodosExibidos.find(({ periodo }) => periodo === periodoAtivo) ?? periodosExibidos[0];
     const temVariosPeriodos = periodosExibidos.length > 1;
@@ -60,24 +65,40 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
       <section class="resumo-mes" aria-label="${t('mes.resumo')}">
         ${blocoDeTotal(t('mes.recebidoNoMes'), 'mes-recebido')}
         ${blocoDeTotal(t('mes.gastoNoMes'), 'mes-gasto')}
+        ${blocoDeTotal(t('mes.guardadoNoMes'), 'mes-guardado')}
         ${blocoDeTotal(t('mes.saldoDoMes'), 'mes-saldo')}
+        ${sobraAnterior === 0 ? '' : `
+        <div class="resumo-mes__acumulado">
+          ${blocoDeTotal(t(sobraAnterior > 0 ? 'mes.sobraAnterior' : 'mes.faltaAnterior'), 'mes-anterior')}
+          ${blocoDeTotal(t('mes.saldoAcumulado'), 'mes-acumulado')}
+        </div>`}
       </section>`;
     atualizarTotais(lancamentos);
   }
 
   function atualizarTotais(lancamentos) {
-    exibirTotais('mes', totalizar(lancamentos));
+    const doMes = totalizar(lancamentos);
+    exibirTotais('mes', doMes);
+    escreverTotal('mes-anterior', sobraDosMesesAnteriores);
+    marcarNegativo(escreverTotal('mes-acumulado', sobraDosMesesAnteriores + doMes.saldo), sobraDosMesesAnteriores + doMes.saldo);
+    let sobraDoPeriodoAnterior = 0;
     for (const intervalo of periodosExibidos) {
-      exibirTotais(intervalo.periodo, totalizar(lancamentosDoIntervalo(lancamentos, intervalo)));
+      const doPeriodo = totalizar(lancamentosDoIntervalo(lancamentos, intervalo));
+      escreverTotal(`${intervalo.periodo}-sobra`, sobraDoPeriodoAnterior);
+      exibirTotais(intervalo.periodo, { ...doPeriodo, saldo: doPeriodo.saldo + sobraDoPeriodoAnterior });
+      sobraDoPeriodoAnterior += doPeriodo.saldo;
     }
   }
 
-  function exibirTotais(prefixo, { recebido, gasto, saldo }) {
+  function exibirTotais(prefixo, { recebido, gasto, guardado, saldo }) {
     escreverTotal(`${prefixo}-recebido`, recebido);
     escreverTotal(`${prefixo}-gasto`, gasto);
-    for (const elementoSaldo of escreverTotal(`${prefixo}-saldo`, saldo)) {
-      elementoSaldo.classList.toggle('valor--negativo', saldo < 0);
-    }
+    escreverTotal(`${prefixo}-guardado`, guardado);
+    marcarNegativo(escreverTotal(`${prefixo}-saldo`, saldo), saldo);
+  }
+
+  function marcarNegativo(elementos, centavos) {
+    for (const elemento of elementos) elemento.classList.toggle('valor--negativo', centavos < 0);
   }
 
   /** A mesma chave pode aparecer na aba e no rodapé; o período oculto não tem rodapé. */
@@ -146,9 +167,11 @@ function cartaoDoPeriodo(intervalo, lancamentos, { comRodape }, local) {
       ${grupoDeLancamentos(TIPO.DESPESA, intervalo, doTipo(TIPO.DESPESA), local)}
       ${comRodape ? `
       <footer class="quinzena__rodape">
+        ${periodo === PERIODO.SEGUNDA ? blocoDeTotal(t('mes.sobraDaPrimeira'), `${periodo}-sobra`) : ''}
         ${blocoDeTotal(t('mes.recebido'), `${periodo}-recebido`)}
         ${blocoDeTotal(t('mes.gasto'), `${periodo}-gasto`)}
-        ${blocoDeTotal(t('mes.saldo'), `${periodo}-saldo`)}
+        ${blocoDeTotal(t('mes.guardado'), `${periodo}-guardado`)}
+        ${blocoDeTotal(t(periodo === PERIODO.SEGUNDA ? 'mes.saldoComSobra' : 'mes.saldo'), `${periodo}-saldo`)}
       </footer>` : ''}
     </section>`;
 }
@@ -183,12 +206,17 @@ function linhaDoLancamento(lancamento, { t, formatarParaEdicao, valoresEstaoOcul
     <li class="lancamento ${estaPago(lancamento) ? 'lancamento--pago' : ''}" data-id="${escaparHtml(id)}">
       ${marcador}
       <input class="campo-descricao" value="${nome}" aria-label="${t('lancamento.descricao')}" enterkeyhint="done" ${travado}>
-      <span class="lancamento__dia">${t('lancamento.dia', { dia })}${ehGasto(lancamento) ? etiquetaDaCategoria(nome, categoria, t) : ''}</span>
+      <span class="lancamento__dia">${t('lancamento.dia', { dia })}${marcaDeRepeticao(lancamento, t)}${ehGasto(lancamento) ? etiquetaDaCategoria(nome, categoria, t) : ''}</span>
       <input class="campo-valor" ${valor} inputmode="decimal"
              aria-label="${t('lancamento.valorDe', { descricao: nome })}" enterkeyhint="done" ${travado}>
       <button class="botao-icone botao-excluir" data-acao="excluir"
               aria-label="${t('lancamento.excluirItem', { descricao: nome })}" ${travado}>${ICONE.excluir}</button>
     </li>`;
+}
+
+/** Conta que se repete todo mês: uma marca pequena ao lado do dia (a parcela já diz "(2/10)" na descrição). */
+function marcaDeRepeticao({ recorrencia }, t) {
+  return recorrencia ? ` <span class="marca-repeticao">${t('lancamento.recorrente')}</span>` : '';
 }
 
 function etiquetaDaCategoria(nomeDoGasto, categoria, t) {

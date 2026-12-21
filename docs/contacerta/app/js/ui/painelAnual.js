@@ -1,12 +1,16 @@
 import { cabecalhoDePeriodo, ouvirTrocaDePeriodo } from './cabecalhoDePeriodo.js';
 import { escaparHtml } from './formatacao.js';
 import { cartoesDosGrupos } from './gastosPorGrupo.js';
+import { cartaoDaRegra503020 } from './regra503020.js';
 
-/** Aba anual em "big numbers", com os gastos do ano por grupo e categoria, por mês e por descrição. */
+/**
+ * Aba anual em "big numbers", com os gastos do ano por grupo e categoria, por mês e por descrição.
+ * Dinheiro guardado aparece à parte (não é gasto), e o que já saiu (marcado como pago) separado do previsto.
+ */
 export function criarPainelAnual(container, { local, aoTrocarAno }) {
   ouvirTrocaDePeriodo(container, aoTrocarAno);
 
-  function renderizar({ ano, resumo, gastosPorCategoria }) {
+  function renderizar({ ano, resumo, gastosPorCategoria, regra }) {
     const { t, formatarMoeda } = local;
     const linhaDeResumo = (rotulo, centavos, percentual) => {
       const complemento = percentual === undefined ? '' : `<small>${percentual}%</small>`;
@@ -19,11 +23,15 @@ export function criarPainelAnual(container, { local, aoTrocarAno }) {
       <div class="big-numbers">
         ${numeroGrande(t('anual.gasto'), formatarMoeda(resumo.gasto), 'destaque')}
         ${numeroGrande(t('anual.recebido'), formatarMoeda(resumo.recebido))}
+        ${numeroGrande(t('anual.guardado'), formatarMoeda(resumo.guardado), '', t('anual.daRenda', { n: resumo.percentualGuardado }))}
         ${numeroGrande(t('anual.saldo'), formatarMoeda(resumo.saldo), resumo.saldo < 0 ? 'negativo' : 'positivo')}
+        ${numeroGrande(t('anual.jaSaiu'), formatarMoeda(resumo.jaSaiu), '', t('anual.jaSaiu.detalhe'))}
+        ${numeroGrande(t('anual.previsto'), formatarMoeda(resumo.previsto), '', t('anual.previsto.detalhe'))}
         ${numeroGrande(t('anual.media'), formatarMoeda(resumo.mediaMensalDeGasto))}
         ${numeroGrande(t('anual.rendaComprometida'), `${resumo.percentualComprometido}%`)}
         ${numeroGrande(t('anual.maiorGasto'), formatarMoeda(resumo.maiorCategoria.totalCentavos), '', resumo.maiorCategoria.descricao)}
       </div>
+      ${regra ? cartaoDaRegra503020(regra, local) : ''}
       ${gastosPorCategoria.totalCentavos === 0 ? '' : `
       <h3 class="titulo-de-secao">${t('anual.gastosPorCategoria')}</h3>
       ${cartoesDosGrupos(gastosPorCategoria, local)}`}

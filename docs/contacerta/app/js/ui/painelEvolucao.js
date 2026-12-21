@@ -14,6 +14,8 @@ const SEM_COMPARACAO = '';
  * para o mês anterior. Em "Comparar com", a pessoa escolhe outro ano que tenha lançamentos: ele entra como
  * segunda linha no gráfico e como coluna na tabela (mesmo mês daquele ano). Avisa `aoEscolherAnoComparado(ano)`,
  * com `undefined` para "Não comparar".
+ * Com `inflacao` (ano comparado mais antigo, em real), o ano comparado aparece também corrigido pelo IPCA:
+ * uma terceira linha tracejada no gráfico e a diferença "descontada a inflação" no resumo.
  */
 export function criarPainelEvolucao(container, { local, aoTrocarAno, aoEscolherAnoComparado }) {
   ouvirTrocaDePeriodo(container, aoTrocarAno);
@@ -26,17 +28,17 @@ export function criarPainelEvolucao(container, { local, aoTrocarAno, aoEscolherA
    * @param {{ ano: number, anoComparado?: number, anosParaComparar: number[],
    *           evolucao: ReturnType<import('../dominio/evolucaoDeGastos.js').resumirEvolucaoDosGastos> }} dados
    */
-  function renderizar({ ano, anoComparado, anosParaComparar, evolucao }) {
+  function renderizar({ ano, anoComparado, anosParaComparar, evolucao, inflacao }) {
     const { t } = local;
     container.innerHTML = `
       ${cabecalhoDePeriodo({
         titulo: t('evolucao.titulo', { ano }), rotuloAnterior: t('periodo.anoAnterior'), rotuloSeguinte: t('periodo.anoSeguinte'),
       })}
-      ${resumoDoAno(anoComparado, evolucao, local)}
+      ${resumoDoAno(anoComparado, evolucao, local, inflacao)}
       <section class="cartao grafico-evolucao">
         ${escolhaDoAnoComparado(anoComparado, anosParaComparar, t)}
-        ${anoComparado === undefined ? '' : legenda(ano, anoComparado)}
-        ${graficoDeLinhas(ano, evolucao, local)}
+        ${anoComparado === undefined ? '' : legenda(ano, anoComparado, inflacao, t)}
+        ${graficoDeLinhas(ano, evolucao, local, inflacao)}
       </section>
       ${tabelaMesAMes(anoComparado, evolucao, local)}`;
   }
@@ -44,7 +46,7 @@ export function criarPainelEvolucao(container, { local, aoTrocarAno, aoEscolherA
   return { renderizar };
 }
 
-function resumoDoAno(anoComparado, { totalCentavos, diferencaDoAnoComparadoCentavos }, local) {
+function resumoDoAno(anoComparado, { totalCentavos, diferencaDoAnoComparadoCentavos }, local, inflacao) {
   const { t, formatarMoeda } = local;
   return `
     <section class="resumo-contas" aria-label="${t('evolucao.total')}">
@@ -52,7 +54,16 @@ function resumoDoAno(anoComparado, { totalCentavos, diferencaDoAnoComparadoCenta
       <strong class="resumo-contas__valor">${formatarMoeda(totalCentavos)}</strong>
       ${anoComparado === undefined ? '' : `
       <span class="resumo-contas__detalhe">${fraseDaComparacao(anoComparado, diferencaDoAnoComparadoCentavos, local)}</span>`}
+      ${inflacao ? `
+      <span class="resumo-contas__detalhe">${fraseDaInflacao(anoComparado, totalCentavos - inflacao.totalCorrigidoCentavos, inflacao, local)}</span>` : ''}
     </section>`;
+}
+
+/** "Descontada a inflação (IPCA de 4,3%), você gastou R$ 1.200 a mais que em 2025." */
+function fraseDaInflacao(anoComparado, diferencaCentavos, { percentual }, { t, formatarMoeda, formatarNumero }) {
+  const chave = diferencaCentavos > 0 ? 'evolucao.inflacao.mais' : 'evolucao.inflacao.menos';
+  if (diferencaCentavos === 0) return t('evolucao.inflacao.igual', { ano: anoComparado, ipca: formatarNumero(percentual) });
+  return t(chave, { valor: formatarMoeda(Math.abs(diferencaCentavos)), ano: anoComparado, ipca: formatarNumero(percentual) });
 }
 
 function fraseDaComparacao(anoComparado, diferencaCentavos, { t, formatarMoeda }) {
@@ -74,17 +85,18 @@ function escolhaDoAnoComparado(anoComparado, anosParaComparar, t) {
     </label>`;
 }
 
-function legenda(ano, anoComparado) {
+function legenda(ano, anoComparado, inflacao, t) {
   return `
     <ul class="legenda-evolucao">
       <li><span class="legenda-evolucao__marca legenda-evolucao__marca--atual" aria-hidden="true"></span>${ano}</li>
       <li><span class="legenda-evolucao__marca legenda-evolucao__marca--comparado" aria-hidden="true"></span>${anoComparado}</li>
+      ${inflacao ? `<li><span class="legenda-evolucao__marca legenda-evolucao__marca--corrigido" aria-hidden="true"></span>${t('evolucao.inflacao.legenda', { ano: anoComparado })}</li>` : ''}
     </ul>`;
 }
 
-function graficoDeLinhas(ano, { meses, maiorGastoCentavos, totalDoAnoComparadoCentavos }, local) {
+function graficoDeLinhas(ano, { meses, maiorGastoCentavos, totalDoAnoComparadoCentavos }, local, inflacao) {
   const comparando = totalDoAnoComparadoCentavos !== undefined;
-  const topo = topoDaEscala(maiorGastoCentavos);
+  const topo = topoDaEscala(Math.max(maiorGastoCentavos, ...(inflacao?.gastosCorrigidos ?? [])));
   const larguraUtil = LARGURA - AREA.esquerda - AREA.direita;
   const alturaUtil = ALTURA - AREA.topo - AREA.base;
   const x = (mes) => AREA.esquerda + (larguraUtil * mes) / (meses.length - 1);
@@ -107,6 +119,7 @@ function graficoDeLinhas(ano, { meses, maiorGastoCentavos, totalDoAnoComparadoCe
       ${linhasDoEixo.join('')}
       ${nomesDosMeses.join('')}
       ${comparando ? `<polyline class="grafico-evolucao__linha grafico-evolucao__linha--comparado" points="${pontos((mes) => mes.gastoNoAnoComparadoCentavos)}"/>` : ''}
+      ${comparando && inflacao ? `<polyline class="grafico-evolucao__linha grafico-evolucao__linha--corrigido" points="${pontos((mes) => inflacao.gastosCorrigidos[mes.mes])}"/>` : ''}
       <polyline class="grafico-evolucao__linha grafico-evolucao__linha--atual" points="${pontos((mes) => mes.gastoCentavos)}"/>
       ${marcadores.join('')}
     </svg>`;

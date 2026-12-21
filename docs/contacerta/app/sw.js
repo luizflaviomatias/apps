@@ -1,5 +1,5 @@
 // Deixa o app abrir sem internet. Ao publicar uma nova versão, troque VERSAO_DO_CACHE.
-const VERSAO_DO_CACHE = 'contacerta-v27';
+const VERSAO_DO_CACHE = 'contacerta-v28';
 const ARQUIVOS_DO_APP = [
   './',
   './index.html',
@@ -28,6 +28,13 @@ const ARQUIVOS_DO_APP = [
   './js/dominio/versoes.js',
   './js/acoesDoMes.js',
   './js/acoesDasTarefas.js',
+  './js/acoesDoPlanejamento.js',
+  './js/dominio/planejamento.js',
+  './js/dominio/inflacao.js',
+  './js/dados/repositorioPlanejamento.js',
+  './js/ui/telaPlanejamento.js',
+  './js/ui/faixaDeTetos.js',
+  './js/ui/regra503020.js',
   './js/dominio/tarefas.js',
   './js/dados/repositorioTarefas.js',
   './js/ui/painelTarefas.js',

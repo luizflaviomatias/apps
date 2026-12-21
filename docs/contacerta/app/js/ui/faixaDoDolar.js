@@ -1,9 +1,10 @@
-import { ehCotacaoDoDia } from '../dominio/cotacaoDoDolar.js';
+import { ehCotacaoDoDia, momentoDaCotacao } from '../dominio/cotacaoDoDolar.js';
 
 const SETA = { subiu: '▲', caiu: '▼', igual: '=' };
 
 /**
- * Faixa no topo da tela do mês: valor do dólar, variação do dia e se é a cotação da abertura ou do fechamento.
+ * Faixa no topo da tela do mês: valor do dólar, variação do dia e se a cotação é parcial (mercado aberto) ou do fechamento.
+ * O momento sai do horário da cotação, com a mesma regra para a cotação ao vivo e para a do site.
  * A variação fica em cor neutra (as cores do app já significam entrou, pago e negativo).
  * Cotação que não é de hoje (sem internet, fim de semana, feriado) mostra a data em destaque.
  * Sem nenhuma cotação conhecida, a faixa fica escondida.
@@ -24,7 +25,7 @@ export function criarFaixaDoDolar(elemento, { local }) {
       </span>
       <span class="cotacao-dolar__lado">
         <span class="cotacao-dolar__variacao">${SETA[sentido(cotacao.variacaoPercentual)]} ${local.formatarPercentual(Math.abs(cotacao.variacaoPercentual))}</span>
-        <span class="cotacao-dolar__momento">${t(`dolar.${cotacao.momento}`, momentoNaTela(cotacao.cotadoEm, hoje, local))}</span>
+        <span class="cotacao-dolar__momento">${t(`dolar.${momentoDaCotacao(cotacao.cotadoEm)}`, momentoNaTela(cotacao.cotadoEm, hoje, local))}</span>
       </span>`;
   }
 

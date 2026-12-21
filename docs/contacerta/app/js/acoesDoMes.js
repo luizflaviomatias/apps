@@ -1,9 +1,11 @@
 import {
   MESES_NO_ANO, adicionarLancamento, alterarLancamento, categorizarGastosSemCategoria, copiarLancamentosParaMes,
-  criarLancamento, mesesSeguintes, removerLancamento,
+  criarLancamento, mesclarCopiaNoDestino, mesesSeguintes, parcelarCompra, removerLancamento, repetirNosMesesSeguintes,
 } from './dominio/orcamento.js';
 
 const MESES_OFERECIDOS_NA_COPIA = 12;
+/** A conta fixa marcada como "repete todo mês" vai para os 11 meses seguintes (um ano, contando o de hoje). */
+const MESES_DA_RECORRENCIA = 11;
 
 /**
  * O que a pessoa faz com os lançamentos do mês aberto: incluir, alterar, categorizar, marcar como pago, excluir e copiar.
@@ -38,6 +40,12 @@ export function criarAcoesDoMes({
 
   function marcarPagamento(id, pago) {
     salvarMes(alterarLancamento(lancamentosDoMes(), id, { pago }));
+    aoSalvar();
+  }
+
+  /** Marca uma conta de outro mês (as atrasadas de meses anteriores aparecem no mês de hoje). */
+  function marcarPagamentoEm({ ano, mes }, id, pago) {
+    repositorio.salvarMes(ano, mes, alterarLancamento(repositorio.obterMes(ano, mes), id, { pago }));
     aoSalvar();
   }
 
@@ -80,13 +88,49 @@ export function criarAcoesDoMes({
     aoSalvar();
   }
 
-  /** @param {{ primeiroDia: number, ultimoDia: number }} intervalo dias do período onde o botão foi tocado */
+  /**
+   * @param {{ primeiroDia: number, ultimoDia: number }} intervalo dias do período onde o botão foi tocado
+   * Gasto parcelado (2 ou mais parcelas) entra com uma parcela em cada mês, a partir deste.
+   * "Repete todo mês" leva a conta para os meses seguintes sem mexer no que já está lançado neles.
+   */
   async function incluir(tipo, intervalo) {
     const digitado = await dialogoLancamento.abrir({ tipo, intervalo, diaSugerido: intervalo.primeiroDia });
     if (!digitado) return;
-    const dia = Math.min(Math.max(digitado.dia, intervalo.primeiroDia), intervalo.ultimoDia);
-    salvarMes(adicionarLancamento(lancamentosDoMes(), criarLancamento({ ...digitado, dia, tipo, id: gerarId() })));
+    const { parcelas = 1, repetir = false, ...dados } = digitado;
+    const dia = Math.min(Math.max(dados.dia, intervalo.primeiroDia), intervalo.ultimoDia);
+    if (parcelas > 1) return incluirParcelado({ ...dados, dia }, parcelas);
+    const lancamento = criarLancamento({ ...dados, dia, tipo, id: gerarId(), ...(repetir ? { recorrencia: gerarId() } : {}) });
+    salvarMes(adicionarLancamento(lancamentosDoMes(), lancamento));
+    if (repetir) repetirConta(lancamento);
     aoSalvar();
+  }
+
+  function incluirParcelado(dados, parcelas) {
+    const parcelasDaCompra = parcelarCompra({
+      descricao: dados.descricao,
+      valorDaParcelaCentavos: dados.valorCentavos,
+      parcelas,
+      dia: dados.dia,
+      categoria: dados.categoria,
+      mesInicial: mesAberto(),
+      gerarId,
+    });
+    for (const { ano, mes, lancamento } of parcelasDaCompra) {
+      repositorio.salvarMes(ano, mes, adicionarLancamento(repositorio.obterMes(ano, mes), lancamento));
+    }
+    aviso.mostrar(local.t('parcelas.lancadas', { n: parcelas }));
+    aoSalvar();
+  }
+
+  function repetirConta(lancamento) {
+    const meses = repetirNosMesesSeguintes(lancamento, {
+      mesDeOrigem: mesAberto(),
+      meses: MESES_DA_RECORRENCIA,
+      lancamentosDoMes: ({ ano, mes }) => repositorio.obterMes(ano, mes),
+      gerarId,
+    });
+    for (const { ano, mes, lancamentos } of meses) repositorio.salvarMes(ano, mes, lancamentos);
+    aviso.mostrar(local.t('recorrencia.lancada', { n: meses.length }));
   }
 
   /** Por padrão, marca os meses que faltam no ano; os do ano seguinte ficam disponíveis, desmarcados. */
@@ -99,13 +143,14 @@ export function criarAcoesDoMes({
 
     const lancamentosDaOrigem = lancamentosDoMes();
     for (const destino of destinos) {
-      repositorio.salvarMes(destino.ano, destino.mes, copiarLancamentosParaMes(lancamentosDaOrigem, { origem, destino, gerarId }));
+      const copias = copiarLancamentosParaMes(lancamentosDaOrigem, { origem, destino, gerarId });
+      repositorio.salvarMes(destino.ano, destino.mes, mesclarCopiaNoDestino(repositorio.obterMes(destino.ano, destino.mes), copias));
     }
     aviso.mostrar(local.t('copia.concluida', { n: destinos.length }));
     aoSalvar();
   }
 
   return {
-    lancamentosDoMes, alterarValor, alterarDescricao, categorizar, marcarPagamento, excluir, incluir, copiarParaMesesSeguintes,
+    lancamentosDoMes, alterarValor, alterarDescricao, categorizar, marcarPagamento, marcarPagamentoEm, excluir, incluir, copiarParaMesesSeguintes,
   };
 }

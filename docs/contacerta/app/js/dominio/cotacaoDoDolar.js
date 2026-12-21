@@ -1,10 +1,17 @@
 // Cotação do dólar comercial (venda): buscada ao vivo pelo aparelho ou publicada pelo site dos apps.
 
-export const MOMENTO_DA_COTACAO = Object.freeze({ ABERTURA: 'abertura', FECHAMENTO: 'fechamento' });
+/**
+ * `parcial`: cotação de um momento do dia, com o mercado aberto. `fechamento`: depois que o mercado fecha.
+ * `abertura` continua aceita porque o site dos apps ainda pode publicar arquivos antigos com ela.
+ */
+export const MOMENTO_DA_COTACAO = Object.freeze({ ABERTURA: 'abertura', PARCIAL: 'parcial', FECHAMENTO: 'fechamento' });
 export const FORMATO_DA_COTACAO = 1;
 const FUSO_DO_MERCADO = 'America/Sao_Paulo';
-/** A partir desta hora de Brasília a cotação passa a valer como a do fechamento (mesma regra do site). */
-const HORA_DO_FECHAMENTO = 13;
+/**
+ * O câmbio à vista negocia até o fim da tarde: só a partir das 17h de Brasília a cotação vale como a do fechamento.
+ * (Às 13h sai a PTAX do Banco Central, que é uma média do dia, não o fechamento.)
+ */
+const HORA_DO_FECHAMENTO = 17;
 
 export class ErroCotacaoInvalida extends Error {
   constructor(detalhe) {
@@ -33,9 +40,14 @@ export function ehCotacaoDoDia({ cotadoEm }, { ano, mes, dia }) {
   return cotadoEm.getFullYear() === ano && cotadoEm.getMonth() === mes && cotadoEm.getDate() === dia;
 }
 
-/** Antes das 13h de Brasília a cotação é da abertura; depois, do fechamento, em qualquer fuso do aparelho. */
+/**
+ * Antes das 17h de Brasília a cotação é parcial (o mercado ainda está aberto); depois, do fechamento,
+ * em qualquer fuso do aparelho. Sábado e domingo não há pregão: a cotação é a do fechamento de sexta.
+ */
 export function momentoDaCotacao(cotadoEm) {
-  const hora = Number(new Intl.DateTimeFormat('en-US', { timeZone: FUSO_DO_MERCADO, hour: 'numeric', hourCycle: 'h23' })
-    .format(cotadoEm));
-  return hora < HORA_DO_FECHAMENTO ? MOMENTO_DA_COTACAO.ABERTURA : MOMENTO_DA_COTACAO.FECHAMENTO;
+  const partes = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: FUSO_DO_MERCADO, hour: 'numeric', hourCycle: 'h23', weekday: 'short',
+  }).formatToParts(cotadoEm).map(({ type, value }) => [type, value]));
+  if (partes.weekday === 'Sat' || partes.weekday === 'Sun') return MOMENTO_DA_COTACAO.FECHAMENTO;
+  return Number(partes.hour) < HORA_DO_FECHAMENTO ? MOMENTO_DA_COTACAO.PARCIAL : MOMENTO_DA_COTACAO.FECHAMENTO;
 }

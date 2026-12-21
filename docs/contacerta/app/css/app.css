@@ -310,7 +310,7 @@ button:disabled { cursor: default; }
 .lista-vazia { color: var(--texto-suave); font-size: .95rem; padding: 10px 0; }
 
 .quinzena__rodape {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
   margin-top: 16px; padding-top: 14px; border-top: 2px solid var(--borda);
 }
 
@@ -381,7 +381,7 @@ button:disabled { cursor: default; }
 
 /* Totais */
 .resumo-mes {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px;
   padding: 14px; border-radius: var(--raio); background: var(--roxo); color: var(--sobre-roxo);
 }
 .total { display: flex; flex-direction: column; min-width: 0; }
@@ -802,3 +802,74 @@ html[data-bloqueado] .tela-bloqueio {
 .tela-backup__aviso { color: var(--texto-suave); font-size: .95rem; }
 .tela-backup__ultimo { margin: 0; font-weight: 600; }
 .tela-backup__acoes { display: grid; gap: 8px; }
+
+/* 3.16.0: guardado, sobra que passa adiante, parcelas e contas fixas */
+[data-total$="-guardado"] { color: var(--grafico-futuro); }
+.quinzena__rodape .total:has([data-total$="-sobra"]) { grid-column: 1 / -1; }
+.resumo-mes__acumulado {
+  grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  padding-top: 8px; border-top: 1px solid rgb(255 255 255 / .25);
+}
+.marca-repeticao { font-size: .78rem; color: var(--texto-suave); }
+.dialogo .opcao-marcar { flex-direction: row; align-items: center; gap: 10px; font-weight: 600; }
+.dialogo .opcao-marcar input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--roxo); }
+.dialogo__dica { margin: -8px 0 12px; font-size: .88rem; color: var(--texto-suave); }
+.dialogo__dica:empty { display: none; }
+
+/* Contas atrasadas de meses anteriores */
+.grupo-contas__explicacao { margin: 0 0 8px; font-size: .92rem; color: var(--texto-suave); }
+
+/* Regra 50/30/20 */
+.regra-503020__explicacao { margin: 0 0 10px; font-size: .92rem; color: var(--texto-suave); }
+.regra-503020__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.regra-503020__grupo { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.regra-503020__nome { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.regra-503020__nome .grupo-grafico__cor { margin-top: 0; }
+.regra-503020__valores { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.regra-503020__valores small { color: var(--texto-suave); font-size: .82rem; }
+.regra-503020__barra { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 999px; background: var(--campo); }
+.regra-503020__barra span { display: block; height: 100%; border-radius: inherit; background: var(--cor-do-grupo); }
+.regra-503020__barra i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--texto); transform: translateX(-1px); }
+.regra-503020__avaliacao { grid-column: 1 / -1; font-size: .88rem; color: var(--texto-suave); }
+.regra-503020__avaliacao--acima, .regra-503020__avaliacao--abaixo { color: var(--negativo); font-weight: 600; }
+.regra-503020__avaliacao--melhor { color: var(--receita); font-weight: 600; }
+
+/* Evolução corrigida pela inflação */
+.grafico-evolucao__linha--corrigido { stroke: var(--grafico-dia-a-dia); stroke-width: 1.5; stroke-dasharray: 1.5 3; fill: none; }
+.legenda-evolucao__marca--corrigido { border-top: 2px dotted var(--grafico-dia-a-dia); }
+
+/* Faixa dos tetos */
+.faixa-tetos { box-shadow: inset 5px 0 0 var(--despesa), var(--sombra); }
+
+/* Planejamento */
+.titulo-da-tela { margin: 4px 4px 6px; font-size: 1.3rem; }
+.plano h4 { margin: 14px 0 10px; font-size: 1rem; }
+.plano__detalhe { display: block; margin: 0 0 8px; font-size: .92rem; color: var(--texto-suave); }
+.plano__destaque { display: block; margin: 4px 0 8px; font-weight: 600; }
+.plano__alerta { margin: 8px 0; padding: 10px 12px; border-radius: var(--raio-pequeno); background: var(--campo); color: var(--negativo); font-weight: 600; }
+.plano__formulario { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.plano__formulario label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: .95rem; font-weight: 600; }
+.plano__formulario input, .plano__formulario select, .item-plano__campo input {
+  font-size: var(--texto-de-campo); min-height: var(--toque); padding: 10px 12px; border-radius: var(--raio-pequeno);
+  border: 1.5px solid var(--borda-forte); background: var(--superficie); color: var(--texto); font-weight: 400;
+}
+.plano__formulario .botao-primario { width: 100%; }
+.barra-plano { height: 10px; margin: 6px 0; border-radius: 999px; overflow: hidden; background: var(--campo); }
+.barra-plano span { display: block; height: 100%; border-radius: inherit; background: var(--roxo-texto); }
+.barra-plano--perto span { background: var(--destaque); }
+.barra-plano--estourou span { background: var(--negativo); }
+.barra-plano--completa span { background: var(--receita); }
+.teto { padding: 6px 0 10px; border-bottom: 1px solid var(--borda); margin-bottom: 8px; }
+.teto__campo { margin-bottom: 4px !important; }
+.teto__uso { font-size: .88rem; color: var(--texto-suave); }
+.teto__uso--perto { color: var(--despesa); font-weight: 600; }
+.teto__uso--estourou { color: var(--negativo); font-weight: 600; }
+.lista-plano { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+ol.lista-plano { counter-reset: divida; }
+.item-plano { display: flex; flex-direction: column; padding: 12px; border-radius: var(--raio-pequeno); background: var(--campo); }
+.item-plano--alerta { box-shadow: inset 4px 0 0 var(--negativo); }
+.item-plano__topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.item-plano__campo { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: .9rem; font-weight: 600; }
+.dividas__totais { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.dividas__totais span { display: flex; flex-direction: column; font-size: .88rem; color: var(--texto-suave); }
+.dividas__totais strong { font-size: 1.2rem; color: var(--texto); font-variant-numeric: tabular-nums; }

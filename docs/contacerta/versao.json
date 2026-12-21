@@ -1,9 +1,9 @@
 {
   "formato": 1,
   "app": "contacerta",
-  "versao": "3.15.0",
-  "publicadaEm": "2026-12-11T21:45:23Z",
-  "fonteSha256": "ec673cfccf120744e139b02d2533d29c11ddb44fd3b279cea76b6162903dadf7",
+  "versao": "3.16.0",
+  "publicadaEm": "2026-12-21T02:11:23Z",
+  "fonteSha256": "4cf13640578906e7a9aac1f5f76db75dd2009536591095a3c1686ed2a6019f22",
   "android": {
     "versao": "3.15.0",
     "codigo": 31500,
@@ -13,9 +13,9 @@
     "tamanho": 8905958
   },
   "web": {
-    "sha256": "de7506e280e28f34d36f4e1304d1f0635f0a09213f6551d941762012432090ca",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.15.0/ContaCerta-web-3.15.0.zip",
-    "tamanho": 126135
+    "sha256": "e42c66b035c70f21fe61a1c52ea1dd7c0091365ca7076e0690740dbdf2ce8b8a",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.16.0/ContaCerta-web-3.16.0.zip",
+    "tamanho": 155076
   },
   "ios": {
     "tipo": "pwa",

@@ -1,5 +1,5 @@
 // Regras do orçamento, por mês ou por quinzena. Funções puras: recebem dados, devolvem dados novos.
-import { ehCategoriaConhecida } from './categorias.js';
+import { CATEGORIA, ehCategoriaConhecida } from './categorias.js';
 
 export const TIPO = Object.freeze({ RECEITA: 'receita', DESPESA: 'despesa' });
 export const QUINZENA = Object.freeze({ PRIMEIRA: 'primeira', SEGUNDA: 'segunda' });
@@ -81,10 +81,11 @@ export function ehMesPosterior(mes, referencia) {
  * Cópias (com ids novos) dos lançamentos de `origem` para `destino`, que precisa ser um mês seguinte.
  * Dias que não existem no destino (ex.: 30 em fevereiro) vão para o último dia do mês.
  * As cópias chegam como não pagas: o pagamento de um mês não quita o do outro.
+ * Parcelas de compras parceladas não são copiadas: cada mês já tem a sua (ver `mesclarCopiaNoDestino`).
  */
 export function copiarLancamentosParaMes(lancamentos, { origem, destino, gerarId }) {
   if (!ehMesPosterior(destino, origem)) throw new ErroCopiaParaMesAnterior(origem, destino);
-  return lancamentos.map((lancamento) => criarLancamento({
+  return lancamentos.filter((lancamento) => lancamento.parcela === undefined).map((lancamento) => criarLancamento({
     ...lancamento,
     id: gerarId(),
     pago: false,
@@ -92,11 +93,61 @@ export function copiarLancamentosParaMes(lancamentos, { origem, destino, gerarId
   }));
 }
 
+/** O mês de destino depois da cópia: as parcelas que ele já tinha continuam; o resto é trocado pela cópia. */
+export function mesclarCopiaNoDestino(lancamentosDoDestino, copias) {
+  return [...lancamentosDoDestino.filter((lancamento) => lancamento.parcela !== undefined), ...copias];
+}
+
+/**
+ * Compra parcelada: uma parcela em cada mês, a partir de `mesInicial`, com "(1/10)", "(2/10)"... na descrição.
+ * `valorDaParcelaCentavos` é o valor de cada parcela. Devolve o mês de cada parcela e o lançamento dela.
+ * @returns {Array<{ ano: number, mes: number, lancamento: object }>}
+ */
+export function parcelarCompra({ descricao, valorDaParcelaCentavos, parcelas, dia, categoria, mesInicial, gerarId }) {
+  if (!Number.isInteger(parcelas) || parcelas < 2) throw new ErroLancamentoInvalido(`parcelas ${parcelas}`);
+  const grupo = gerarId();
+  return Array.from({ length: parcelas }, (_, indice) => {
+    const mesDaParcela = deslocarMes(mesInicial, indice);
+    return {
+      ...mesDaParcela,
+      lancamento: criarLancamento({
+        id: gerarId(),
+        descricao: `${String(descricao).trim()} (${indice + 1}/${parcelas})`,
+        tipo: TIPO.DESPESA,
+        valorCentavos: valorDaParcelaCentavos,
+        dia: limitarDiaAoMes(dia, mesDaParcela.ano, mesDaParcela.mes),
+        categoria,
+        parcela: { grupo, numero: indice + 1, total: parcelas },
+      }),
+    };
+  });
+}
+
+/**
+ * Conta fixa que se repete: uma cópia em cada um dos `meses` seguintes, ligadas pelo id da recorrência.
+ * Um mês que já tem essa recorrência não recebe outra; os outros lançamentos do mês ficam como estão.
+ * @param {(mes: { ano: number, mes: number }) => object[]} lancamentosDoMes
+ * @returns {Array<{ ano: number, mes: number, lancamentos: object[] }>} só os meses que mudam
+ */
+export function repetirNosMesesSeguintes(lancamento, { mesDeOrigem, meses, lancamentosDoMes, gerarId }) {
+  return mesesSeguintes(mesDeOrigem, meses).flatMap((destino) => {
+    const atuais = lancamentosDoMes(destino);
+    if (atuais.some((item) => item.recorrencia === lancamento.recorrencia)) return [];
+    const copia = criarLancamento({
+      ...lancamento, id: gerarId(), pago: false, dia: limitarDiaAoMes(lancamento.dia, destino.ano, destino.mes),
+    });
+    return [{ ...destino, lancamentos: [...atuais, copia] }];
+  });
+}
+
 /**
  * `pago` marca o gasto já quitado; dados salvos antes dessa marca chegam sem ela e valem como não pagos.
  * `categoria` é só dos gastos e é opcional: sem ela, o gasto aparece como "sem categoria" nos gráficos.
+ * `parcela` ({ grupo, numero, total }) marca uma parcela de compra parcelada, espalhada pelos meses.
+ * `recorrencia` (um id) liga as cópias de uma conta fixa que se repete todo mês.
+ * Os dois são opcionais: dados salvos antes deles chegam sem eles e continuam valendo.
  */
-export function criarLancamento({ id, descricao, tipo, valorCentavos, dia, pago = false, categoria }) {
+export function criarLancamento({ id, descricao, tipo, valorCentavos, dia, pago = false, categoria, parcela, recorrencia }) {
   const descricaoLimpa = String(descricao ?? '').trim();
   if (!id) throw new ErroLancamentoInvalido('id ausente');
   if (descricaoLimpa === '') throw new ErroLancamentoInvalido('descrição vazia');
@@ -109,8 +160,24 @@ export function criarLancamento({ id, descricao, tipo, valorCentavos, dia, pago 
   }
   if (typeof pago !== 'boolean') throw new ErroLancamentoInvalido(`marca de pago ${pago}`);
   if (categoria !== undefined && !ehCategoriaConhecida(categoria)) throw new ErroLancamentoInvalido(`categoria "${categoria}"`);
+  if (parcela !== undefined && !ehParcelaValida(parcela)) throw new ErroLancamentoInvalido(`parcela ${JSON.stringify(parcela)}`);
+  if (recorrencia !== undefined && (typeof recorrencia !== 'string' || recorrencia === '')) {
+    throw new ErroLancamentoInvalido(`recorrência ${recorrencia}`);
+  }
   const categoriaDoGasto = tipo === TIPO.DESPESA && categoria !== undefined ? { categoria } : {};
-  return Object.freeze({ id, descricao: descricaoLimpa, tipo, valorCentavos, dia, pago, ...categoriaDoGasto });
+  const daParcela = tipo === TIPO.DESPESA && parcela !== undefined
+    ? { parcela: Object.freeze({ grupo: parcela.grupo, numero: parcela.numero, total: parcela.total }) } : {};
+  const daRecorrencia = recorrencia !== undefined ? { recorrencia } : {};
+  return Object.freeze({
+    id, descricao: descricaoLimpa, tipo, valorCentavos, dia, pago, ...categoriaDoGasto, ...daParcela, ...daRecorrencia,
+  });
+}
+
+function ehParcelaValida(parcela) {
+  return parcela !== null && typeof parcela === 'object'
+    && typeof parcela.grupo === 'string' && parcela.grupo !== ''
+    && Number.isInteger(parcela.total) && parcela.total >= 2
+    && Number.isInteger(parcela.numero) && parcela.numero >= 1 && parcela.numero <= parcela.total;
 }
 
 /** Dá a `categoria` aos gastos com essa descrição que ainda não têm categoria; os outros lançamentos voltam intactos. */
@@ -151,16 +218,32 @@ function pesoDoTipo(lancamento) {
   return lancamento.tipo === TIPO.RECEITA ? 0 : 1;
 }
 
-export function totalizar(lancamentos) {
-  const recebido = somarPorTipo(lancamentos, TIPO.RECEITA);
-  const gasto = somarPorTipo(lancamentos, TIPO.DESPESA);
-  return { recebido, gasto, saldo: recebido - gasto };
+/** Dinheiro guardado (reserva, poupança, investimento) sai da conta, mas não é gasto: é do próprio bolso para o futuro. */
+export function ehDinheiroGuardado(lancamento) {
+  return lancamento.tipo === TIPO.DESPESA && lancamento.categoria === CATEGORIA.GUARDAR_DINHEIRO;
 }
 
-function somarPorTipo(lancamentos, tipo) {
-  return lancamentos
-    .filter((lancamento) => lancamento.tipo === tipo)
-    .reduce((soma, lancamento) => soma + lancamento.valorCentavos, 0);
+/**
+ * Totais de uma lista de lançamentos: o que entrou, o que foi gasto, o que foi guardado e o que sobrou.
+ * `saldo` é o que sobrou depois de gastar e de guardar.
+ */
+export function totalizar(lancamentos) {
+  const recebido = somarValores(lancamentos.filter((lancamento) => lancamento.tipo === TIPO.RECEITA));
+  const guardado = somarValores(lancamentos.filter(ehDinheiroGuardado));
+  const gasto = somarValores(lancamentos.filter((lancamento) => lancamento.tipo === TIPO.DESPESA && !ehDinheiroGuardado(lancamento)));
+  return { recebido, gasto, guardado, saldo: recebido - gasto - guardado };
+}
+
+function somarValores(lancamentos) {
+  return lancamentos.reduce((soma, lancamento) => soma + lancamento.valorCentavos, 0);
+}
+
+/**
+ * O que sobrou (ou faltou) nos meses do ano antes de `mes`: entra como ponto de partida do mês.
+ * @param {Array<Array>} lancamentosPorMes - 12 listas, de janeiro (0) a dezembro (11).
+ */
+export function sobraDosMesesAnteriores(lancamentosPorMes, mes) {
+  return somar(lancamentosPorMes.slice(0, mes).map((lancamentos) => totalizar(lancamentos).saldo));
 }
 
 /** @param {Array<Array>} lancamentosPorMes - 12 listas, de janeiro (0) a dezembro (11). */
@@ -168,15 +251,24 @@ export function resumirAno(lancamentosPorMes) {
   const totaisPorMes = lancamentosPorMes.map(totalizar);
   const recebido = somar(totaisPorMes.map((total) => total.recebido));
   const gasto = somar(totaisPorMes.map((total) => total.gasto));
-  const gastosPorCategoria = agruparGastosPorCategoria(lancamentosPorMes.flat());
+  const guardado = somar(totaisPorMes.map((total) => total.guardado));
+  const saidas = lancamentosPorMes.flat().filter((lancamento) => lancamento.tipo === TIPO.DESPESA);
+  const gastosPorCategoria = agruparGastosPorCategoria(lancamentosPorMes.flat().filter((lancamento) => !ehDinheiroGuardado(lancamento)));
 
   return {
     recebido,
     gasto,
-    saldo: recebido - gasto,
+    guardado,
+    saldo: recebido - gasto - guardado,
+    /** Gastos e valores guardados já marcados como pagos: o dinheiro que de fato saiu. */
+    jaSaiu: somarValores(saidas.filter((lancamento) => lancamento.pago)),
+    /** Gastos e valores guardados ainda não pagos: previstos (meses copiados para a frente, contas em aberto). */
+    previsto: somarValores(saidas.filter((lancamento) => !lancamento.pago)),
     mediaMensalDeGasto: mediaDosMesesComGasto(totaisPorMes),
     percentualComprometido: recebido === 0 ? 0 : Math.round((gasto / recebido) * 100),
+    percentualGuardado: recebido === 0 ? 0 : Math.round((guardado / recebido) * 100),
     gastosPorMes: totaisPorMes.map((total) => total.gasto),
+    guardadoPorMes: totaisPorMes.map((total) => total.guardado),
     gastosPorCategoria,
     maiorCategoria: gastosPorCategoria[0] ?? { descricao: '—', totalCentavos: 0 },
   };

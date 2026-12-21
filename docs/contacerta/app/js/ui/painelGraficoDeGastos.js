@@ -1,5 +1,6 @@
 import { cabecalhoDePeriodo, ouvirTrocaDePeriodo } from './cabecalhoDePeriodo.js';
 import { SEM_CATEGORIA, cartoesDosGrupos, percentual } from './gastosPorGrupo.js';
+import { cartaoDaRegra503020 } from './regra503020.js';
 
 /** Folga entre as fatias, em pontos percentuais da volta, para o fundo aparecer entre elas. */
 const FOLGA_ENTRE_FATIAS = 0.8;
@@ -7,12 +8,13 @@ const FOLGA_ENTRE_FATIAS = 0.8;
 /**
  * Relatório "Gráfico de gastos": pizza do mês com uma fatia por grupo (mais a dos gastos sem categoria)
  * e, abaixo, cada grupo aberto nas suas categorias. A cor de cada grupo é sempre a mesma.
+ * Com `regra`, mostra também a divisão do mês comparada com a referência 50/30/20.
  */
 export function criarPainelGraficoDeGastos(container, { local, aoTrocarMes }) {
   ouvirTrocaDePeriodo(container, aoTrocarMes);
 
   /** @param {{ ano: number, mes: number, resumo: ReturnType<import('../dominio/gastosPorCategoria.js').resumirGastosPorCategoria> }} dados */
-  function renderizar({ ano, mes, resumo }) {
+  function renderizar({ ano, mes, resumo, regra }) {
     const { t } = local;
     container.innerHTML = `
       ${cabecalhoDePeriodo({
@@ -20,7 +22,7 @@ export function criarPainelGraficoDeGastos(container, { local, aoTrocarMes }) {
       })}
       ${resumo.totalCentavos === 0
         ? `<p class="cartao lista-vazia">${t('grafico.nenhumGasto')}</p>`
-        : `${pizza(resumo, local)}${cartoesDosGrupos(resumo, local)}`}`;
+        : `${pizza(resumo, local)}${regra ? cartaoDaRegra503020(regra, local) : ''}${cartoesDosGrupos(resumo, local)}`}`;
   }
 
   return { renderizar };

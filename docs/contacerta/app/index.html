@@ -55,6 +55,7 @@
     <section id="tela-mes" data-tela-conteudo="mes" hidden aria-label="Lançamentos do mês" data-i18n-aria="menu.lancamentos">
       <aside id="faixa-dolar" class="cotacao-dolar" aria-label="Cotação do dólar" data-i18n-aria="dolar.rotulo" hidden></aside>
       <aside id="faixa-vencimentos" class="faixa-vencimentos" aria-label="Contas de hoje" data-i18n-aria="vencimento.titulo" hidden></aside>
+      <aside id="faixa-tetos" class="faixa-vencimentos faixa-tetos" aria-label="Teto dos gastos" data-i18n-aria="teto.rotulo" hidden></aside>
       <aside id="convite-avisos" class="faixa-vencimentos" aria-label="Avisos no celular" data-i18n-aria="preferencias.avisos" hidden></aside>
       <div id="seletor-mes" class="cartao seletor-mes"></div>
       <div class="cabecalho-mes">
@@ -86,6 +87,10 @@
     <section id="tela-contas" data-tela-conteudo="contas" aria-label="Contas a pagar" data-i18n-aria="menu.contas" hidden>
       <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
       <div id="painel-contas"></div>
+    </section>
+    <section id="tela-planejamento" data-tela-conteudo="planejamento" aria-label="Planejamento" data-i18n-aria="menu.planejamento" hidden>
+      <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
+      <div id="painel-planejamento"></div>
     </section>
     <section id="tela-comparacao" data-tela-conteudo="comparacao" aria-label="Este mês comparado com o anterior" data-i18n-aria="menu.comparacao" hidden>
       <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
@@ -122,6 +127,15 @@
           <button type="button" class="menu-lateral__opcao" data-tela="tarefas">
             <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="m7 10 2 2 3-3"/><path d="M14 11h4M8 16h10"/></svg>
             <span><strong data-i18n="menu.tarefas">TO DO</strong><small id="descricao-tarefas"></small></span>
+          </button>
+        </li>
+      </ul>
+      <p class="menu-lateral__secao" data-i18n="menu.planejar">Planejar</p>
+      <ul class="menu-lateral__lista">
+        <li>
+          <button type="button" class="menu-lateral__opcao" data-tela="planejamento">
+            <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+            <span><strong data-i18n="menu.planejamento">Planejamento</strong><small data-i18n="menu.planejamento.descricao">Reserva, tetos, objetivos e dívidas</small></span>
           </button>
         </li>
       </ul>
@@ -250,6 +264,11 @@
       <label><span data-i18n="dialogo.dia">Dia</span>
         <input name="dia" type="number" inputmode="numeric" required>
       </label>
+      <label data-campo="parcelamento" hidden><span data-i18n="dialogo.parcelas">Parcelas</span>
+        <input name="parcelas" type="number" inputmode="numeric" min="1" max="48" value="1">
+      </label>
+      <p class="dialogo__dica" data-campo="dica-parcelas" aria-live="polite"></p>
+      <label class="opcao-marcar"><input type="checkbox" name="repetir"> <span data-i18n="dialogo.repetir">Repete todo mês (conta fixa)</span></label>
       <fieldset class="campo-categoria" data-campo="categorias" hidden>
         <legend data-i18n="categoria.titulo">Categoria</legend>
         <div class="lista-de-categorias" data-campo="lista-de-categorias"></div>

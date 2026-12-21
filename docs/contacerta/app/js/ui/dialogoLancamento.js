@@ -2,8 +2,12 @@ import { ErroValorInvalido } from '../dominio/dinheiro.js';
 import { TIPO } from '../dominio/orcamento.js';
 import { categoriaMarcada, listaDeCategorias } from './listaDeCategorias.js';
 
+const MAXIMO_DE_PARCELAS = 48;
+
 /**
- * Janela para incluir um recebimento ou gasto; no gasto, pergunta também a categoria (opcional).
+ * Janela para incluir um recebimento ou gasto; no gasto, pergunta também a categoria (opcional)
+ * e em quantas parcelas foi a compra (com 2 ou mais, o valor digitado é o de cada parcela).
+ * "Repete todo mês" leva o lançamento para os meses seguintes (conta fixa).
  * Descrição e valor são conferidos aqui mesmo:
  * se algo estiver errado, a janela continua aberta com o que a pessoa digitou e mostra o motivo.
  * `abrir` devolve uma Promise com os dados digitados, ou `undefined` se a pessoa cancelar.
@@ -16,11 +20,29 @@ export function criarDialogoLancamento(dialogo, { local }) {
     descricao: formulario.elements.descricao,
     valor: formulario.elements.valor,
     dia: formulario.elements.dia,
+    parcelas: formulario.elements.parcelas,
+    repetir: formulario.elements.repetir,
+    parcelamento: dialogo.querySelector('[data-campo="parcelamento"]'),
+    dicaDasParcelas: dialogo.querySelector('[data-campo="dica-parcelas"]'),
     categorias: dialogo.querySelector('[data-campo="categorias"]'),
     listaDeCategorias: dialogo.querySelector('[data-campo="lista-de-categorias"]'),
     erro: dialogo.querySelector('[data-campo="erro"]'),
   };
   let resolverAberto = () => {};
+
+  /** Com parcelas, "repete todo mês" não faz sentido: cada parcela já vai para o seu mês. */
+  formulario.addEventListener('input', (evento) => {
+    if (evento.target !== campos.parcelas) return;
+    const parcelado = quantasParcelas() > 1;
+    campos.repetir.disabled = parcelado;
+    if (parcelado) campos.repetir.checked = false;
+    campos.dicaDasParcelas.textContent = parcelado ? local.t('parcelas.dica', { n: quantasParcelas() }) : '';
+  });
+
+  function quantasParcelas() {
+    const numero = Number(campos.parcelas.value);
+    return Number.isInteger(numero) && numero >= 1 ? Math.min(numero, MAXIMO_DE_PARCELAS) : 1;
+  }
 
   formulario.addEventListener('submit', (evento) => {
     evento.preventDefault();
@@ -32,6 +54,8 @@ export function criarDialogoLancamento(dialogo, { local }) {
         valorCentavos: local.converterParaCentavos(campos.valor.value),
         dia: Number(campos.dia.value),
         categoria: categoriaMarcada(formulario),
+        parcelas: campos.parcelamento.hidden ? 1 : quantasParcelas(),
+        repetir: campos.repetir.checked,
       });
     } catch (erro) {
       if (!(erro instanceof ErroValorInvalido)) throw erro;
@@ -61,6 +85,12 @@ export function criarDialogoLancamento(dialogo, { local }) {
     campos.dia.max = intervalo.ultimoDia;
     campos.dia.value = diaSugerido;
     campos.categorias.hidden = tipo !== TIPO.DESPESA;
+    campos.parcelamento.hidden = tipo !== TIPO.DESPESA;
+    campos.parcelas.max = MAXIMO_DE_PARCELAS;
+    campos.parcelas.value = '1';
+    campos.repetir.checked = false;
+    campos.repetir.disabled = false;
+    campos.dicaDasParcelas.textContent = '';
     campos.listaDeCategorias.innerHTML = tipo === TIPO.DESPESA ? listaDeCategorias(local) : '';
     dialogo.showModal();
     campos.descricao.focus();

@@ -9,6 +9,8 @@ const PREFIXO_DO_ANO = 'contacerta:ano:';
 const PREFIXO_DO_ANO_ANTIGO = 'orcamento-quinzenal:ano:';
 const CHAVE_DAS_TAREFAS = 'contacerta:tarefas';
 const CHAVE_DAS_PREFERENCIAS = 'contacerta:preferencias';
+/** Tetos, reserva, objetivos e dívidas (desde a 3.16.0; backups mais antigos não têm). */
+const CHAVE_DO_PLANEJAMENTO = 'contacerta:planejamento';
 const MESES_NO_ANO = 12;
 const ANO_NA_CHAVE = /^\d{4}$/;
 
@@ -36,6 +38,7 @@ export class ErroBackupRecusado extends Error {
 /** Mudou algo que entra no backup? (a cotação do dólar, por exemplo, não entra) */
 export function entraNoBackup(chave) {
   return chave.startsWith(PREFIXO_DO_ANO) || chave === CHAVE_DAS_TAREFAS || chave === CHAVE_DAS_PREFERENCIAS
+    || chave === CHAVE_DO_PLANEJAMENTO
     || Object.values(CHAVES_DA_IDENTIDADE).includes(chave);
 }
 
@@ -63,6 +66,7 @@ export function montarBackup(entradas, { versaoDoApp, geradoEm }) {
     anos: lerAnos(entradas),
     tarefas: lerJson(entradas[CHAVE_DAS_TAREFAS]) ?? [],
     preferencias: lerJson(entradas[CHAVE_DAS_PREFERENCIAS]) ?? {},
+    ...comPlanejamento(lerJson(entradas[CHAVE_DO_PLANEJAMENTO])),
   };
   return { app: APP_DO_BACKUP, formato: FORMATO_DO_BACKUP, versaoDoApp, geradoEm, contagens: contar(dados), dados };
 }
@@ -77,6 +81,11 @@ function lerAnos(entradas) {
     if (ANO_NA_CHAVE.test(ano) && ehAno(meses)) anos[ano] = meses;
   }
   return anos;
+}
+
+/** O planejamento só entra no backup quando existe e é legível; sem ele, o backup fica como nas versões antigas. */
+function comPlanejamento(planejamento) {
+  return ehObjeto(planejamento) ? { planejamento } : {};
 }
 
 function contar({ anos, tarefas }) {
@@ -111,6 +120,9 @@ export function lerBackup(texto) {
   }
   if (!Array.isArray(dados.tarefas)) throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'tarefas ilegíveis');
   if (!ehObjeto(dados.preferencias)) throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'preferências ilegíveis');
+  if (dados.planejamento !== undefined && !ehObjeto(dados.planejamento)) {
+    throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'planejamento ilegível');
+  }
   return backup;
 }
 
@@ -152,6 +164,7 @@ export function planejarRestauracao(entradasAtuais, backup, identidade) {
   for (const [ano, meses] of Object.entries(backup.dados.anos)) gravar[PREFIXO_DO_ANO + ano] = JSON.stringify(meses);
   gravar[CHAVE_DAS_TAREFAS] = JSON.stringify(backup.dados.tarefas);
   gravar[CHAVE_DAS_PREFERENCIAS] = JSON.stringify(backup.dados.preferencias);
+  if (backup.dados.planejamento !== undefined) gravar[CHAVE_DO_PLANEJAMENTO] = JSON.stringify(backup.dados.planejamento);
   for (const [campo, chave] of Object.entries(CHAVES_DA_IDENTIDADE)) {
     if (identidade?.[campo]) gravar[chave] = identidade[campo];
   }

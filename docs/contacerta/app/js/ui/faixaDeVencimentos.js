@@ -1,7 +1,8 @@
 import { escaparHtml } from './formatacao.js';
 
 /**
- * Faixa no topo da tela principal com as contas que vencem hoje e ainda não foram pagas.
+ * Faixa no topo da tela principal com as contas que vencem hoje e ainda não foram pagas
+ * e, se houver, as atrasadas (de dias anteriores deste mês e de meses anteriores).
  * "Ver contas" avisa `aoVerContas`; "Entendi" avisa `aoDispensar`. Sem contas, a faixa some.
  */
 export function criarFaixaDeVencimentos(elemento, { local, aoVerContas, aoDispensar }) {
@@ -11,13 +12,21 @@ export function criarFaixaDeVencimentos(elemento, { local, aoVerContas, aoDispen
     if (acao === 'dispensar') aoDispensar();
   });
 
-  /** @param {{ contas: Array<{ descricao: string, valorCentavos: number }>, totalCentavos: number }} vencimentos */
-  function renderizar({ contas, totalCentavos }) {
-    elemento.hidden = contas.length === 0;
-    if (contas.length === 0) return;
+  /**
+   * @param {{ contas: Array<{ descricao: string, valorCentavos: number }>, totalCentavos: number }} vencimentos
+   * @param {{ contas: object[], totalCentavos: number }} [atrasadas]
+   */
+  function renderizar({ contas, totalCentavos }, atrasadas = { contas: [], totalCentavos: 0 }) {
+    elemento.hidden = contas.length === 0 && atrasadas.contas.length === 0;
+    if (elemento.hidden) return;
     const { t } = local;
+    const linhas = [
+      contas.length > 0 ? textoDoAviso(contas, totalCentavos, local) : '',
+      atrasadas.contas.length > 0
+        ? t('vencimento.atrasadas', { n: atrasadas.contas.length, valor: local.formatarMoeda(atrasadas.totalCentavos) }) : '',
+    ].filter(Boolean);
     elemento.innerHTML = `
-      <p class="faixa-vencimentos__texto" role="status">${textoDoAviso(contas, totalCentavos, local)}</p>
+      ${linhas.map((linha) => `<p class="faixa-vencimentos__texto" role="status">${linha}</p>`).join('')}
       <div class="faixa-vencimentos__acoes">
         <button type="button" class="faixa-vencimentos__ver" data-acao="ver-contas">${t('vencimento.verContas')}</button>
         <button type="button" class="faixa-vencimentos__dispensar" data-acao="dispensar">${t('vencimento.entendi')}</button>
