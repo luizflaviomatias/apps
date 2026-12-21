@@ -1,5 +1,5 @@
 // Regras do orçamento, por mês ou por quinzena. Funções puras: recebem dados, devolvem dados novos.
-import { CATEGORIA, ehCategoriaConhecida } from './categorias.js';
+import { CATEGORIA, ehIdDeCategoria } from './categorias.js';
 
 export const TIPO = Object.freeze({ RECEITA: 'receita', DESPESA: 'despesa' });
 export const QUINZENA = Object.freeze({ PRIMEIRA: 'primeira', SEGUNDA: 'segunda' });
@@ -159,7 +159,8 @@ export function criarLancamento({ id, descricao, tipo, valorCentavos, dia, pago 
     throw new ErroLancamentoInvalido(`dia ${dia}`);
   }
   if (typeof pago !== 'boolean') throw new ErroLancamentoInvalido(`marca de pago ${pago}`);
-  if (categoria !== undefined && !ehCategoriaConhecida(categoria)) throw new ErroLancamentoInvalido(`categoria "${categoria}"`);
+  // Só o formato: a categoria pode ter saído do cadastro depois (o gasto passa a contar como sem categoria).
+  if (categoria !== undefined && !ehIdDeCategoria(categoria)) throw new ErroLancamentoInvalido(`categoria "${categoria}"`);
   if (parcela !== undefined && !ehParcelaValida(parcela)) throw new ErroLancamentoInvalido(`parcela ${JSON.stringify(parcela)}`);
   if (recorrencia !== undefined && (typeof recorrencia !== 'string' || recorrencia === '')) {
     throw new ErroLancamentoInvalido(`recorrência ${recorrencia}`);
@@ -186,6 +187,12 @@ export function categorizarGastosSemCategoria(lancamentos, descricao, categoria)
     lancamento.tipo === TIPO.DESPESA && lancamento.categoria === undefined && lancamento.descricao === descricao;
   return lancamentos.map((lancamento) =>
     (precisaDeCategoria(lancamento) ? criarLancamento({ ...lancamento, categoria }) : lancamento));
+}
+
+/** Tira a categoria dos gastos em que `deveRetirar(categoria)` vale; os outros lançamentos voltam intactos. */
+export function retirarCategorias(lancamentos, deveRetirar) {
+  return lancamentos.map((lancamento) => (lancamento.categoria !== undefined && deveRetirar(lancamento.categoria)
+    ? criarLancamento({ ...lancamento, categoria: undefined }) : lancamento));
 }
 
 export function adicionarLancamento(lancamentos, novoLancamento) {

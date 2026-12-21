@@ -1,3 +1,4 @@
+import { ehCategoriaConhecida } from '../dominio/categorias.js';
 import { ErroValorInvalido } from '../dominio/dinheiro.js';
 import {
   PERIODO, TIPO, lancamentosDoIntervalo, periodosDoMes, totalizar,
@@ -5,6 +6,7 @@ import {
 import { VALOR_OCULTO } from '../i18n/localizacao.js';
 import { escaparHtml } from './formatacao.js';
 import { ICONE } from './icones.js';
+import { nomeDaCategoria } from './nomesDasCategorias.js';
 
 const CHAVE_DO_TITULO = {
   [PERIODO.PRIMEIRA]: 'mes.quinzena.primeira',
@@ -219,11 +221,12 @@ function marcaDeRepeticao({ recorrencia }, t) {
   return recorrencia ? ` <span class="marca-repeticao">${t('lancamento.recorrente')}</span>` : '';
 }
 
+/** Categoria que saiu do cadastro aparece como "Sem categoria". */
 function etiquetaDaCategoria(nomeDoGasto, categoria, t) {
-  const nomeDaCategoria = t(categoria ? `categoria.${categoria}` : 'categoria.nenhuma');
+  const nomeDaEtiqueta = escaparHtml(nomeDaCategoria({ t }, categoria));
   return `
-    <button type="button" class="etiqueta-categoria ${categoria ? '' : 'etiqueta-categoria--vazia'}" data-acao="categorizar"
-            aria-label="${t('categoria.trocar', { descricao: nomeDoGasto, categoria: nomeDaCategoria })}">${nomeDaCategoria}</button>`;
+    <button type="button" class="etiqueta-categoria ${ehCategoriaConhecida(categoria) ? '' : 'etiqueta-categoria--vazia'}" data-acao="categorizar"
+            aria-label="${t('categoria.trocar', { descricao: nomeDoGasto, categoria: nomeDaEtiqueta })}">${nomeDaEtiqueta}</button>`;
 }
 
 function ehGasto(lancamento) {

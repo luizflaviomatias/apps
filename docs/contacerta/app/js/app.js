@@ -1,4 +1,5 @@
 // Ponto de composição: cria as dependências, liga telas, ações e preferências, e guarda o estado da tela.
+import { criarAcoesDasCategorias } from './acoesDasCategorias.js';
 import { criarAcoesDasTarefas } from './acoesDasTarefas.js';
 import { criarAcoesDoMes } from './acoesDoMes.js';
 import { criarAcoesDoPlanejamento } from './acoesDoPlanejamento.js';
@@ -17,10 +18,12 @@ import { criarAnoConformePlanilha } from './dados/modeloPlanilha.js';
 import {
   AVISOS, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias, existemPreferenciasSalvas,
 } from './dados/preferencias.js';
+import { criarRepositorioCategorias } from './dados/repositorioCategorias.js';
 import { criarRepositorioOrcamento } from './dados/repositorioOrcamento.js';
 import { criarRepositorioPlanejamento } from './dados/repositorioPlanejamento.js';
 import { criarRepositorioTarefas } from './dados/repositorioTarefas.js';
 import { ErroBackupRecusado } from './dominio/backup.js';
+import { ehCategoriaConhecida, usarCategorias } from './dominio/categorias.js';
 import { compararMeses } from './dominio/comparacaoDeMeses.js';
 import {
   contasAtrasadasAteHoje, contasAtrasadasDeMesesAnteriores, resumirContasAPagar, vencimentosDoDia,
@@ -29,7 +32,7 @@ import { resumirEvolucaoDosGastos } from './dominio/evolucaoDeGastos.js';
 import { resumirGastosPorCategoria } from './dominio/gastosPorCategoria.js';
 import { corrigirPelaInflacao, inflacaoEntreAnos } from './dominio/inflacao.js';
 import {
-  MODO, deslocarMes, mesesSeguintes, periodoDoDia, resumirAno, sobraDosMesesAnteriores, totalizar,
+  MODO, deslocarMes, mesesSeguintes, periodoDoDia, resumirAno, retirarCategorias, sobraDosMesesAnteriores, totalizar,
 } from './dominio/orcamento.js';
 import {
   avaliarTetos, compararCom503020, compromissoDasParcelas, custoMensalDoBasico, planoDoObjetivo, resumirDividas,
@@ -57,6 +60,7 @@ import { criarFaixaDeVencimentos } from './ui/faixaDeVencimentos.js';
 import { criarFaixaDoDolar } from './ui/faixaDoDolar.js';
 import { criarGradeDoMes } from './ui/gradeDoMes.js';
 import { criarMenuLateral } from './ui/menuLateral.js';
+import { descreverCadastro } from './ui/nomesDasCategorias.js';
 import { criarPainelAnual } from './ui/painelAnual.js';
 import { criarPainelComparacao } from './ui/painelComparacao.js';
 import { criarPainelContasAPagar } from './ui/painelContasAPagar.js';
@@ -69,6 +73,7 @@ import { criarSeletorDeModo } from './ui/seletorDeModo.js';
 import { criarTelaAssinatura } from './ui/telaAssinatura.js';
 import { criarTelaBackup } from './ui/telaBackup.js';
 import { criarTelaBoasVindas } from './ui/telaBoasVindas.js';
+import { criarTelaCategorias } from './ui/telaCategorias.js';
 import { criarTelaDeBloqueio } from './ui/telaDeBloqueio.js';
 import { criarTelaPlanejamento } from './ui/telaPlanejamento.js';
 import { VERSAO_DO_APP } from './versao.js';
@@ -89,9 +94,13 @@ const backupDoApp = arquivosDeBackup && criarBackupDoApp({
 const armazenamento = backupDoApp
   ? observarMudancasDoBackup(armazenamentoDoAparelho, backupDoApp.agendarGravacao)
   : armazenamentoDoAparelho;
+/** O cadastro de categorias vem antes de tudo: lançamentos, tetos e relatórios leem as categorias dele. */
+const repositorioDeCategorias = criarRepositorioCategorias({ armazenamento });
+usarCategorias(repositorioDeCategorias.obter());
 const repositorio = criarRepositorioOrcamento({
   armazenamento,
-  criarAnoInicial: (ano) => criarAnoConformePlanilha(ano, gerarId, modeloDoAnoNovo()),
+  criarAnoInicial: (ano) => criarAnoConformePlanilha(ano, gerarId, modeloDoAnoNovo())
+    .map((lancamentos) => retirarCategorias(lancamentos, (categoria) => !ehCategoriaConhecida(categoria))),
 });
 const repositorioDeTarefas = criarRepositorioTarefas({ armazenamento });
 const repositorioDoPlanejamento = criarRepositorioPlanejamento({ armazenamento });
@@ -130,6 +139,8 @@ const DEZEMBRO = 11;
 const MESES_DE_ATRASO_PROCURADOS = 3;
 /** Meses usados para saber o custo do básico para viver e a renda de costume. */
 const MESES_DE_HISTORICO = 6;
+/** Até onde procurar, em volta de hoje, anos com gastos de uma categoria que vai ser excluída. */
+const ANOS_COM_CATEGORIAS = Object.freeze({ antesDeHoje: 50, depoisDeHoje: 50 });
 /** Meses à frente em que as parcelas já lançadas contam como compromisso. */
 const MESES_DE_COMPROMISSO = 12;
 const MOEDA_DO_IPCA = 'BRL';
@@ -180,6 +191,28 @@ const telaPlanejamento = criarTelaPlanejamento(elemento('painel-planejamento'), 
   aoExcluirObjetivo: proteger(acoesDoPlanejamento.excluirObjetivo),
   aoIncluirDivida: proteger(acoesDoPlanejamento.incluirDivida),
   aoExcluirDivida: proteger(acoesDoPlanejamento.excluirDivida),
+});
+
+const acoesDasCategorias = criarAcoesDasCategorias({
+  repositorio: repositorioDeCategorias,
+  repositorioOrcamento: repositorio,
+  repositorioPlanejamento: repositorioDoPlanejamento,
+  anosSalvos: () => {
+    const { ano } = relogio.hoje();
+    return repositorio.anosSalvosEntre(ano - ANOS_COM_CATEGORIAS.antesDeHoje, ano + ANOS_COM_CATEGORIAS.depoisDeHoje);
+  },
+  gerarId,
+  local,
+  confirmacao,
+  aviso,
+  aoSalvar: () => { navegacao.renderizarTelaAtual(); reagendarAvisos(); },
+});
+const telaCategorias = criarTelaCategorias(elemento('painel-categorias'), {
+  local,
+  aoIncluir: proteger(acoesDasCategorias.incluir),
+  aoAlterar: proteger(acoesDasCategorias.alterar),
+  aoMover: proteger(acoesDasCategorias.mover),
+  aoExcluir: proteger(acoesDasCategorias.excluir),
 });
 
 const acoesDasTarefas = criarAcoesDasTarefas({
@@ -280,6 +313,7 @@ const navegacao = criarNavegacao({
     backup: { renderizar: renderizarBackup, aoAbrir: atualizarDataDoUltimoBackup },
     contas: { renderizar: proteger(renderizarContas) },
     planejamento: { renderizar: proteger(renderizarPlanejamento) },
+    categorias: { renderizar: () => telaCategorias.renderizar({ grupos: descreverCadastro(local) }) },
     comparacao: { renderizar: proteger(renderizarComparacao) },
     grafico: { renderizar: proteger(renderizarGrafico) },
     evolucao: { renderizar: proteger(renderizarEvolucao), aoAbrir: abrirPainelNoAnoAberto },

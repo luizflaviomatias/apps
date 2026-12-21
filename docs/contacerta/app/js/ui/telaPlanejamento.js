@@ -1,9 +1,10 @@
 import { ErroValorInvalido } from '../dominio/dinheiro.js';
-import { GRUPOS_DE_CATEGORIAS } from '../dominio/categorias.js';
+import { gruposDeCategorias } from '../dominio/categorias.js';
 import { MESES_DA_RESERVA, TIPO_DE_DIVIDA } from '../dominio/planejamento.js';
 import { VALOR_OCULTO } from '../i18n/localizacao.js';
 import { escaparHtml } from './formatacao.js';
 import { ICONE } from './icones.js';
+import { nomeDaCategoria } from './nomesDasCategorias.js';
 
 /**
  * Tela "Planejamento": reserva de emergência, teto por categoria (no mês aberto), objetivos, dívidas e
@@ -167,15 +168,15 @@ export function criarTelaPlanejamento(container, { local, ...acoes }) {
         <h3>${t('tetos.titulo')}</h3>
         <p class="plano__detalhe">${t('tetos.explicacao', { mes: local.mesEAno(mes) })}</p>
         <form data-formulario="tetos" class="plano__formulario" novalidate>
-          ${GRUPOS_DE_CATEGORIAS.map(({ grupo, categorias }) => `
+          ${gruposDeCategorias().filter(({ categorias }) => categorias.length > 0).map(({ grupo, categorias }) => `
             <p class="grupo-categoria grupo-categoria--${grupo}"><strong>${t(`grupo.${grupo}`)}</strong></p>
             ${categorias.map((categoria) => {
               const situacao = avaliacao.get(categoria);
-              const nome = t(`categoria.${categoria}`);
+              const nome = nomeDaCategoria(local, categoria);
               return `
               <div class="teto">
-                <label class="teto__campo"><span>${nome}</span>
-                  ${campoDeDinheiro(`teto-${categoria}`, tetosDefinidos[categoria] ?? 0, { rotulo: t('tetos.de', { categoria: nome }), atributos: `data-categoria="${categoria}"` })}
+                <label class="teto__campo"><span>${escaparHtml(nome)}</span>
+                  ${campoDeDinheiro(`teto-${categoria}`, tetosDefinidos[categoria] ?? 0, { rotulo: t('tetos.de', { categoria: nome }), atributos: `data-categoria="${escaparHtml(categoria)}"` })}
                 </label>
                 ${situacao ? `
                 ${barra(situacao.percentual, t('tetos.de', { categoria: nome }), situacao.situacao)}

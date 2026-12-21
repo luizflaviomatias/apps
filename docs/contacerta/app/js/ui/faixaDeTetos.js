@@ -1,4 +1,6 @@
 import { SITUACAO_DO_TETO } from '../dominio/planejamento.js';
+import { escaparHtml } from './formatacao.js';
+import { nomeDaCategoria } from './nomesDasCategorias.js';
 
 /**
  * Faixa na tela do mês com as categorias que chegaram a 80% do teto ou passaram dele.
@@ -17,7 +19,7 @@ export function criarFaixaDeTetos(elemento, { local, aoVerPlanejamento }) {
     elemento.innerHTML = `
       ${alertas.map(({ categoria, situacao, percentual, gastoCentavos, tetoCentavos }) => `
       <p class="faixa-vencimentos__texto" role="status">${t(situacao === SITUACAO_DO_TETO.ESTOUROU ? 'teto.estourou' : 'teto.perto', {
-        categoria: `<strong>${t(`categoria.${categoria}`)}</strong>`, n: percentual, gasto: formatarMoeda(gastoCentavos), teto: formatarMoeda(tetoCentavos),
+        categoria: `<strong>${escaparHtml(nomeDaCategoria(local, categoria))}</strong>`, n: percentual, gasto: formatarMoeda(gastoCentavos), teto: formatarMoeda(tetoCentavos),
       })}</p>`).join('')}
       <div class="faixa-vencimentos__acoes">
         <button type="button" class="faixa-vencimentos__ver" data-acao="ver-planejamento">${t('teto.verPlanejamento')}</button>

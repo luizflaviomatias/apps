@@ -11,6 +11,8 @@ const CHAVE_DAS_TAREFAS = 'contacerta:tarefas';
 const CHAVE_DAS_PREFERENCIAS = 'contacerta:preferencias';
 /** Tetos, reserva, objetivos e dívidas (desde a 3.16.0; backups mais antigos não têm). */
 const CHAVE_DO_PLANEJAMENTO = 'contacerta:planejamento';
+/** Cadastro de categorias dos gastos (desde a 3.18.0; sem ele, valem as categorias iniciais). */
+const CHAVE_DAS_CATEGORIAS = 'contacerta:categorias';
 const MESES_NO_ANO = 12;
 const ANO_NA_CHAVE = /^\d{4}$/;
 
@@ -38,7 +40,7 @@ export class ErroBackupRecusado extends Error {
 /** Mudou algo que entra no backup? (a cotação do dólar, por exemplo, não entra) */
 export function entraNoBackup(chave) {
   return chave.startsWith(PREFIXO_DO_ANO) || chave === CHAVE_DAS_TAREFAS || chave === CHAVE_DAS_PREFERENCIAS
-    || chave === CHAVE_DO_PLANEJAMENTO
+    || chave === CHAVE_DO_PLANEJAMENTO || chave === CHAVE_DAS_CATEGORIAS
     || Object.values(CHAVES_DA_IDENTIDADE).includes(chave);
 }
 
@@ -67,6 +69,7 @@ export function montarBackup(entradas, { versaoDoApp, geradoEm }) {
     tarefas: lerJson(entradas[CHAVE_DAS_TAREFAS]) ?? [],
     preferencias: lerJson(entradas[CHAVE_DAS_PREFERENCIAS]) ?? {},
     ...comPlanejamento(lerJson(entradas[CHAVE_DO_PLANEJAMENTO])),
+    ...comCategorias(lerJson(entradas[CHAVE_DAS_CATEGORIAS])),
   };
   return { app: APP_DO_BACKUP, formato: FORMATO_DO_BACKUP, versaoDoApp, geradoEm, contagens: contar(dados), dados };
 }
@@ -86,6 +89,11 @@ function lerAnos(entradas) {
 /** O planejamento só entra no backup quando existe e é legível; sem ele, o backup fica como nas versões antigas. */
 function comPlanejamento(planejamento) {
   return ehObjeto(planejamento) ? { planejamento } : {};
+}
+
+/** O cadastro de categorias só entra quando a pessoa já mexeu nele (e ele é legível). */
+function comCategorias(categorias) {
+  return Array.isArray(categorias) ? { categorias } : {};
 }
 
 function contar({ anos, tarefas }) {
@@ -123,6 +131,9 @@ export function lerBackup(texto) {
   if (dados.planejamento !== undefined && !ehObjeto(dados.planejamento)) {
     throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'planejamento ilegível');
   }
+  if (dados.categorias !== undefined && !Array.isArray(dados.categorias)) {
+    throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'categorias ilegíveis');
+  }
   return backup;
 }
 
@@ -152,7 +163,7 @@ export function temDadosParaRestaurar(backup) {
 }
 
 /**
- * O que gravar e o que apagar para o aparelho ficar igual ao backup: os anos que não estão no backup saem,
+ * O que gravar e o que apagar para o aparelho ficar igual ao backup: os anos (e o cadastro de categorias) que não estão no backup saem,
  * para não misturar dois históricos. A identidade só entra quando vier (backup do Google, nunca arquivo exportado).
  * @param {Record<string, string>} entradasAtuais
  * @param {object} backup já conferido por lerBackup
@@ -165,10 +176,13 @@ export function planejarRestauracao(entradasAtuais, backup, identidade) {
   gravar[CHAVE_DAS_TAREFAS] = JSON.stringify(backup.dados.tarefas);
   gravar[CHAVE_DAS_PREFERENCIAS] = JSON.stringify(backup.dados.preferencias);
   if (backup.dados.planejamento !== undefined) gravar[CHAVE_DO_PLANEJAMENTO] = JSON.stringify(backup.dados.planejamento);
+  if (backup.dados.categorias !== undefined) gravar[CHAVE_DAS_CATEGORIAS] = JSON.stringify(backup.dados.categorias);
   for (const [campo, chave] of Object.entries(CHAVES_DA_IDENTIDADE)) {
     if (identidade?.[campo]) gravar[chave] = identidade[campo];
   }
-  const apagar = Object.keys(entradasAtuais).filter((chave) => chave.startsWith(PREFIXO_DO_ANO) && !(chave in gravar));
+  // Backup sem cadastro de categorias (de antes da 3.18.0, ou de quem nunca mexeu nele): volta a carga inicial.
+  const apagar = Object.keys(entradasAtuais).filter((chave) => (chave.startsWith(PREFIXO_DO_ANO) || chave === CHAVE_DAS_CATEGORIAS)
+    && !(chave in gravar));
   return { gravar, apagar };
 }
 

@@ -1,6 +1,7 @@
 import { cabecalhoDePeriodo, ouvirTrocaDePeriodo } from './cabecalhoDePeriodo.js';
 import { descreverDiferenca } from './diferenca.js';
 import { escaparHtml } from './formatacao.js';
+import { nomeDaCategoria } from './nomesDasCategorias.js';
 
 /**
  * Relatório "Este mês × anterior": uma frase direta sobre o gasto, a tabela dos totais,
@@ -69,7 +70,7 @@ function comparacaoPorCategoria({ grupos, semCategoria }, local) {
   const blocos = [
     ...grupos.filter(teveGasto).map((grupo) => grupoComparado(
       grupo.grupo, t(`grupo.${grupo.grupo}`), grupo,
-      grupo.categorias.filter(teveGasto).map((categoria) => linhaComparada(t(`categoria.${categoria.categoria}`), categoria, local)),
+      grupo.categorias.filter(teveGasto).map((categoria) => linhaComparada(escaparHtml(nomeDaCategoria(local, categoria.categoria)), categoria, local)),
       local,
     )),
     ...(teveGasto(semCategoria) ? [grupoComparado('sem-categoria', t('categoria.nenhuma'), semCategoria, [], local)] : []),

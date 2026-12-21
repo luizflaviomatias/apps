@@ -1,6 +1,6 @@
 // Planejamento: teto por categoria, reserva de emergência, objetivos, dívidas e a regra 50/30/20.
 // Funções puras: recebem dados, devolvem dados novos. Valores sempre em centavos inteiros.
-import { GRUPO, GRUPOS_DE_CATEGORIAS, ehCategoriaConhecida } from './categorias.js';
+import { GRUPO, ehCategoriaConhecida, gruposDeCategorias } from './categorias.js';
 import { TIPO } from './orcamento.js';
 
 export const FORMATO_DO_PLANEJAMENTO = 1;
@@ -78,12 +78,21 @@ export function definirTeto(planejamento, categoria, centavos) {
   return { ...planejamento, tetos };
 }
 
+/** Tira o teto de uma categoria, esteja ela no cadastro ou não (usado ao excluir a categoria). */
+export function removerTeto(planejamento, categoria) {
+  if (!(categoria in planejamento.tetos)) return planejamento;
+  const tetos = { ...planejamento.tetos };
+  delete tetos[categoria];
+  return { ...planejamento, tetos };
+}
+
 /**
  * Cada categoria com teto, quanto já foi para ela no mês e a situação: tranquila, perto do teto (80%) ou estourada.
  * Ordem: as mais perto do teto primeiro.
  */
 export function avaliarTetos(tetos, lancamentosDoMes) {
   return Object.entries(tetos)
+    .filter(([categoria]) => ehCategoriaConhecida(categoria))
     .map(([categoria, tetoCentavos]) => {
       const gastoCentavos = lancamentosDoMes
         .filter((lancamento) => lancamento.tipo === TIPO.DESPESA && lancamento.categoria === categoria)
@@ -105,16 +114,17 @@ export function tetosEmAlerta(tetos, lancamentosDoMes) {
 }
 
 // ── Reserva de emergência ───────────────────────────────────────────────────
-const CATEGORIAS_DO_BASICO = GRUPOS_DE_CATEGORIAS.find(({ grupo }) => grupo === GRUPO.BASICO).categorias;
+const categoriasDoBasico = () => gruposDeCategorias().find(({ grupo }) => grupo === GRUPO.BASICO).categorias;
 
 /**
  * Quanto custa, por mês, o básico para viver: média dos meses que têm gasto nesse grupo.
  * @param {Array<Array>} listasDeMeses lançamentos de cada mês considerado
  */
 export function custoMensalDoBasico(listasDeMeses) {
+  const doBasico = categoriasDoBasico();
   const totais = listasDeMeses
     .map((lancamentos) => lancamentos
-      .filter((lancamento) => lancamento.tipo === TIPO.DESPESA && CATEGORIAS_DO_BASICO.includes(lancamento.categoria))
+      .filter((lancamento) => lancamento.tipo === TIPO.DESPESA && doBasico.includes(lancamento.categoria))
       .reduce((soma, { valorCentavos }) => soma + valorCentavos, 0))
     .filter((total) => total > 0);
   return totais.length === 0 ? 0 : Math.round(totais.reduce((soma, total) => soma + total, 0) / totais.length);

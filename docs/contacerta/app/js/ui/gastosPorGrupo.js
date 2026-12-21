@@ -1,4 +1,6 @@
 // Cartões com os gastos de cada grupo abertos nas suas categorias. Usados no Gráfico de gastos e no Resumo do ano.
+import { escaparHtml } from './formatacao.js';
+import { nomeDaCategoria } from './nomesDasCategorias.js';
 
 export const SEM_CATEGORIA = 'sem-categoria';
 
@@ -24,7 +26,7 @@ function cartaoDoGrupo({ grupo, totalCentavos, categorias }, totalGeral, local) 
       <ul class="lista-categorias">
         ${categorias.map(({ categoria, totalCentavos: daCategoria }) => `
           <li>
-            <span>${t(`categoria.${categoria}`)}</span>
+            <span>${escaparHtml(nomeDaCategoria(local, categoria))}</span>
             <span>${valorComPercentual(daCategoria, totalGeral, local)}</span>
             <span class="barra-categoria"><span style="width: ${percentual(daCategoria, totalGeral)}%"></span></span>
           </li>`).join('')}
