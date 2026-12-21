@@ -12,7 +12,7 @@ const MESES_DA_RECORRENCIA = 11;
  * Cada ação salva e pede para a tela se redesenhar; erros de armazenamento são tratados por quem chama.
  */
 export function criarAcoesDoMes({
-  repositorio, mesAberto, local, gerarId, dialogoLancamento, dialogoCategoria, dialogoCopia, confirmacao, aviso,
+  repositorio, mesAberto, local, gerarId, dialogoLancamento, seletorDeCategoria, dialogoCopia, confirmacao, aviso,
   aoSalvar, aoDigitarValor,
 }) {
   function lancamentosDoMes() {
@@ -55,7 +55,8 @@ export function criarAcoesDoMes({
    */
   async function categorizar(id) {
     const gasto = lancamentosDoMes().find((item) => item.id === id);
-    const escolha = await dialogoCategoria.abrir(gasto);
+    const titulo = local.t('categoria.de', { descricao: gasto.descricao });
+    const escolha = await seletorDeCategoria.escolher(gasto.categoria, { titulo });
     if (!escolha) return;
     salvarMes(alterarLancamento(lancamentosDoMes(), id, { categoria: escolha.categoria }));
     const outrosCategorizados = escolha.categoria ? categorizarIguaisNoAno(gasto.descricao, escolha.categoria) : 0;

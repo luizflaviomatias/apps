@@ -50,7 +50,6 @@ import { criarTratamentoDeErros } from './tratamentoDeErros.js';
 import { criarAviso } from './ui/aviso.js';
 import { criarBotaoDeValores } from './ui/botaoDeValores.js';
 import { criarConviteDeAvisos } from './ui/conviteDeAvisos.js';
-import { criarDialogoCategoria } from './ui/dialogoCategoria.js';
 import { criarDialogoConfirmacao } from './ui/dialogoConfirmacao.js';
 import { criarDialogoCopia } from './ui/dialogoCopia.js';
 import { criarDialogoLancamento } from './ui/dialogoLancamento.js';
@@ -163,6 +162,8 @@ const estado = {
 // ── Componentes de interface ────────────────────────────────────────────────
 const aviso = criarAviso(elemento('aviso'));
 const confirmacao = criarDialogoConfirmacao(elemento('dialogo-confirmacao'), { local });
+/** Uma lista de categorias só, usada pelo novo gasto e pela troca de categoria de um gasto que já existe. */
+const seletorDeCategoria = criarSeletorDeCategoria(elemento('seletor-categoria'), { local });
 const { proteger } = criarTratamentoDeErros({
   local, aviso, confirmacao, repositorio, aoRecuperarAno: () => { navegacao.renderizarTelaAtual(); reagendarAvisos(); },
 });
@@ -171,10 +172,8 @@ const acoes = criarAcoesDoMes({
   mesAberto: () => ({ ano: estado.ano, mes: estado.mes }),
   local,
   gerarId,
-  dialogoLancamento: criarDialogoLancamento(elemento('dialogo-lancamento'), {
-    local, seletorDeCategoria: criarSeletorDeCategoria(elemento('seletor-categoria'), { local }),
-  }),
-  dialogoCategoria: criarDialogoCategoria(elemento('dialogo-categoria'), { local }),
+  dialogoLancamento: criarDialogoLancamento(elemento('dialogo-lancamento'), { local, seletorDeCategoria }),
+  seletorDeCategoria,
   dialogoCopia: criarDialogoCopia(elemento('dialogo-copia'), { local }),
   confirmacao,
   aviso,

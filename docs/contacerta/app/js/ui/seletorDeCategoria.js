@@ -22,11 +22,13 @@ export function filtrarGruposDeCategorias(local, termo = '') {
 
 /**
  * Lista de categorias em tela cheia, com busca: tocar numa linha escolhe a categoria e fecha a lista.
- * `escolher(categoriaAtual)` devolve uma Promise com `{ categoria }` (`undefined` = sem categoria),
+ * Serve ao novo gasto e à troca de categoria de um gasto que já existe (com o título "Categoria de <gasto>").
+ * `escolher(categoriaAtual, { titulo })` devolve uma Promise com `{ categoria }` (`undefined` = sem categoria),
  * ou `undefined` se a pessoa voltar sem escolher.
  */
 export function criarSeletorDeCategoria(dialogo, { local }) {
   const campos = {
+    titulo: dialogo.querySelector('[data-campo="titulo"]'),
     busca: dialogo.querySelector('[data-campo="busca"]'),
     lista: dialogo.querySelector('[data-campo="lista"]'),
     vazio: dialogo.querySelector('[data-campo="vazio"]'),
@@ -72,8 +74,9 @@ export function criarSeletorDeCategoria(dialogo, { local }) {
     resolverAberto(resultado);
   }
 
-  function escolher(categoriaAtual) {
+  function escolher(categoriaAtual, { titulo = local.t('categoria.titulo') } = {}) {
     marcada = ehCategoriaConhecida(categoriaAtual) ? categoriaAtual : SEM_CATEGORIA;
+    campos.titulo.textContent = titulo;
     campos.busca.value = '';
     campos.busca.placeholder = local.t('seletor.buscar');
     campos.vazio.textContent = local.t('seletor.nadaEncontrado');

@@ -292,7 +292,7 @@
   <dialog id="seletor-categoria" class="seletor" aria-labelledby="titulo-seletor-categoria">
     <div class="seletor__topo">
       <button type="button" class="seletor__voltar" data-acao="voltar" aria-label="Voltar" data-i18n-aria="seletor.voltar"></button>
-      <h2 id="titulo-seletor-categoria" data-i18n="categoria.titulo">Categoria</h2>
+      <h2 id="titulo-seletor-categoria" data-campo="titulo">Categoria</h2>
     </div>
     <div class="seletor__busca">
       <input type="search" data-campo="busca" autocomplete="off" enterkeyhint="search" aria-label="Buscar categoria" data-i18n-aria="seletor.buscar">
@@ -300,18 +300,6 @@
     <ul class="seletor__lista" data-campo="lista"></ul>
     <p class="seletor__vazio" data-campo="vazio" aria-live="polite" hidden></p>
     <p class="seletor__dica" data-i18n="categoria.dicaDoCadastro">Para criar ou mudar categorias, abra o menu → Categorias.</p>
-  </dialog>
-
-  <dialog id="dialogo-categoria" class="dialogo">
-    <form>
-      <h2 data-campo="titulo">Categoria</h2>
-      <div class="lista-de-categorias" data-campo="categorias"></div>
-      <p class="dialogo__aviso" data-i18n="categoria.dicaDoCadastro">Para criar ou mudar categorias, abra o menu → Categorias.</p>
-      <div class="dialogo__acoes">
-        <button type="submit" value="cancelar" class="botao-secundario" data-i18n="dialogo.cancelar">Cancelar</button>
-        <button type="submit" value="salvar" class="botao-primario" data-i18n="dialogo.salvar">Salvar</button>
-      </div>
-    </form>
   </dialog>
 
   <dialog id="dialogo-copia" class="dialogo">
