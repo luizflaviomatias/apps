@@ -1,5 +1,5 @@
 // Deixa o app abrir sem internet. Ao publicar uma nova versão, troque VERSAO_DO_CACHE.
-const VERSAO_DO_CACHE = 'contacerta-v29';
+const VERSAO_DO_CACHE = 'contacerta-v30';
 const ARQUIVOS_DO_APP = [
   './',
   './index.html',
@@ -89,6 +89,8 @@ const ARQUIVOS_DO_APP = [
   './icones/icone-192.png',
   './icones/icone-512.png',
   './icones/livresim-icone.svg',
+  './css/fontes/plus-jakarta-sans.woff2',
+  './css/fontes/inter.woff2',
 ];
 
 self.addEventListener('install', (evento) => {

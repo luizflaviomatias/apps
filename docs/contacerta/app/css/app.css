@@ -9,6 +9,26 @@
  * Os temas claro e escuro usam a mesma identidade; o claro é o padrão.
  * Letras grandes, alto contraste e áreas de toque de no mínimo 48px pensando em quem tem pouca prática.
  */
+
+/*
+ * Fontes embutidas no app (funcionam sem internet), licença SIL OFL 1.1 em css/fontes/LICENCA-*.txt.
+ * Só o subconjunto latino, que cobre português, espanhol e inglês. Peso variável: um arquivo serve a todos.
+ */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fontes/plus-jakarta-sans.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fontes/inter.woff2") format("woff2");
+}
+
 :root {
   /* neutro (60%) */
   --fundo: #f8fafc;
