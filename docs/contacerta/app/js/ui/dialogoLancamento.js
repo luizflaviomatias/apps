@@ -1,18 +1,21 @@
 import { ErroValorInvalido } from '../dominio/dinheiro.js';
 import { TIPO } from '../dominio/orcamento.js';
-import { categoriaMarcada, listaDeCategorias } from './listaDeCategorias.js';
+import { escaparHtml } from './formatacao.js';
+import { ICONE } from './icones.js';
+import { nomeDaCategoria } from './nomesDasCategorias.js';
 
 const MAXIMO_DE_PARCELAS = 48;
 
 /**
- * Janela para incluir um recebimento ou gasto; no gasto, pergunta também a categoria (opcional)
+ * Janela para incluir um recebimento ou gasto; no gasto, pergunta também a categoria (opcional, escolhida na
+ * lista do `seletorDeCategoria`, que abre por cima ao tocar no campo)
  * e em quantas parcelas foi a compra (com 2 ou mais, o valor digitado é o de cada parcela).
  * "Repete todo mês" leva o lançamento para os meses seguintes (conta fixa).
  * Descrição e valor são conferidos aqui mesmo:
  * se algo estiver errado, a janela continua aberta com o que a pessoa digitou e mostra o motivo.
  * `abrir` devolve uma Promise com os dados digitados, ou `undefined` se a pessoa cancelar.
  */
-export function criarDialogoLancamento(dialogo, { local }) {
+export function criarDialogoLancamento(dialogo, { local, seletorDeCategoria }) {
   const formulario = dialogo.querySelector('form');
   const campos = {
     titulo: dialogo.querySelector('[data-campo="titulo"]'),
@@ -25,10 +28,24 @@ export function criarDialogoLancamento(dialogo, { local }) {
     parcelamento: dialogo.querySelector('[data-campo="parcelamento"]'),
     dicaDasParcelas: dialogo.querySelector('[data-campo="dica-parcelas"]'),
     categorias: dialogo.querySelector('[data-campo="categorias"]'),
-    listaDeCategorias: dialogo.querySelector('[data-campo="lista-de-categorias"]'),
+    escolherCategoria: dialogo.querySelector('[data-campo="escolher-categoria"]'),
     erro: dialogo.querySelector('[data-campo="erro"]'),
   };
+  let categoriaEscolhida;
   let resolverAberto = () => {};
+
+  campos.escolherCategoria.addEventListener('click', async () => {
+    const escolha = await seletorDeCategoria.escolher(categoriaEscolhida);
+    if (escolha) mostrarCategoria(escolha.categoria);
+    campos.escolherCategoria.focus();
+  });
+
+  function mostrarCategoria(categoria) {
+    categoriaEscolhida = categoria;
+    const nome = categoria ? nomeDaCategoria(local, categoria) : local.t('categoria.nenhuma');
+    campos.escolherCategoria.innerHTML = `<span>${escaparHtml(nome)}</span>${ICONE.seguinte}`;
+    campos.escolherCategoria.setAttribute('aria-label', local.t('categoria.escolher', { categoria: nome }));
+  }
 
   /** Com parcelas, "repete todo mês" não faz sentido: cada parcela já vai para o seu mês. */
   formulario.addEventListener('input', (evento) => {
@@ -53,7 +70,7 @@ export function criarDialogoLancamento(dialogo, { local }) {
         descricao: campos.descricao.value,
         valorCentavos: local.converterParaCentavos(campos.valor.value),
         dia: Number(campos.dia.value),
-        categoria: categoriaMarcada(formulario),
+        categoria: campos.categorias.hidden ? undefined : categoriaEscolhida,
         parcelas: campos.parcelamento.hidden ? 1 : quantasParcelas(),
         repetir: campos.repetir.checked,
       });
@@ -91,7 +108,7 @@ export function criarDialogoLancamento(dialogo, { local }) {
     campos.repetir.checked = false;
     campos.repetir.disabled = false;
     campos.dicaDasParcelas.textContent = '';
-    campos.listaDeCategorias.innerHTML = tipo === TIPO.DESPESA ? listaDeCategorias(local) : '';
+    mostrarCategoria(undefined);
     dialogo.showModal();
     campos.descricao.focus();
     return new Promise((resolver) => { resolverAberto = resolver; });

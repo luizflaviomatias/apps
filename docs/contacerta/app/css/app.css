@@ -747,6 +747,59 @@ a.menu-lateral__opcao { text-decoration: none; }
 .opcao-categoria span { display: flex; flex-direction: column; min-width: 0; }
 .opcao-categoria strong { font-weight: 600; }
 .opcao-categoria small { font-size: .82rem; color: var(--texto-suave); line-height: 1.35; }
+
+/* Campo de categoria da janela de novo gasto: parece um campo, abre o seletor ao tocar */
+.campo-de-escolha {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+  min-height: var(--toque); padding: 10px 12px; border: 1.5px solid var(--borda-forte); border-radius: var(--raio-pequeno);
+  background: var(--superficie); color: var(--texto); font: inherit; font-size: var(--texto-de-campo); text-align: left; cursor: pointer;
+}
+.campo-de-escolha span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.campo-de-escolha .icone { flex: none; color: var(--texto-suave); }
+.campo-de-escolha:focus-visible { outline: none; border-color: var(--marca-texto); box-shadow: 0 0 0 3px var(--marca-suave); }
+
+/* Seletor de categoria: lista em tela cheia no celular (janela centralizada em tela larga) */
+.seletor {
+  width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0;
+  background: var(--fundo); color: var(--texto);
+}
+.seletor[open] { display: flex; flex-direction: column; }
+.seletor::backdrop { background: rgb(var(--sombreado) / .55); }
+@media (min-width: 600px) {
+  .seletor { width: min(100% - 32px, 480px); height: min(100dvh - 32px, 760px); margin: auto; border-radius: var(--raio); overflow: hidden; }
+}
+.seletor__topo {
+  display: flex; align-items: center; gap: 4px; padding: max(8px, env(safe-area-inset-top)) 12px 8px 4px;
+  background: var(--marca); color: var(--sobre-marca);
+}
+.seletor__topo h2 { margin: 0; font-size: 1.2rem; }
+.seletor__voltar {
+  display: grid; place-items: center; width: var(--toque); height: var(--toque); padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; cursor: pointer;
+}
+.seletor__voltar:focus-visible { outline: 3px solid var(--destaque); outline-offset: -3px; }
+.seletor__busca { padding: 12px 16px; background: var(--superficie); border-bottom: 1px solid var(--borda); }
+.seletor__busca input {
+  width: 100%; min-height: var(--toque); padding: 10px 12px; border: 1.5px solid var(--borda-forte); border-radius: var(--raio-pequeno);
+  background: var(--campo); color: var(--texto); font: inherit; font-size: var(--texto-de-campo);
+}
+.seletor__busca input:focus { outline: none; border-color: var(--marca-texto); box-shadow: 0 0 0 3px var(--marca-suave); }
+.seletor__lista { flex: 1; overflow-y: auto; margin: 0; padding: 0 16px 8px; list-style: none; overscroll-behavior: contain; }
+.seletor__lista .grupo-categoria { margin: 18px 0 6px; }
+.seletor__opcao {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  min-height: 56px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--borda); border-radius: 0;
+  background: transparent; color: var(--texto); font: inherit; text-align: left; cursor: pointer;
+}
+.seletor__opcao span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.seletor__opcao strong { font-weight: 600; font-size: 1.02rem; }
+.seletor__opcao small { font-size: .85rem; color: var(--texto-suave); line-height: 1.35; }
+.seletor__opcao[aria-current="true"] { background: var(--marca-suave); border-radius: var(--raio-pequeno); }
+.seletor__opcao[aria-current="true"] strong { color: var(--marca-texto); }
+.seletor__marca { flex: none; color: var(--marca-texto); font-size: 1.25rem; font-weight: 800; }
+.seletor__opcao:focus-visible { outline: 3px solid var(--marca-texto); outline-offset: -3px; border-radius: var(--raio-pequeno); }
+.seletor__vazio { margin: 0; padding: 24px 16px; text-align: center; color: var(--texto-suave); }
+.seletor__dica { margin: 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); font-size: .88rem; color: var(--texto-suave); border-top: 1px solid var(--borda); background: var(--superficie); }
 .dialogo h2 { margin: 0 0 16px; font-size: 1.25rem; }
 .dialogo label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: .95rem; font-weight: 600; }
 .dialogo input {

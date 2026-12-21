@@ -54,6 +54,7 @@ import { criarDialogoCategoria } from './ui/dialogoCategoria.js';
 import { criarDialogoConfirmacao } from './ui/dialogoConfirmacao.js';
 import { criarDialogoCopia } from './ui/dialogoCopia.js';
 import { criarDialogoLancamento } from './ui/dialogoLancamento.js';
+import { criarSeletorDeCategoria } from './ui/seletorDeCategoria.js';
 import { criarFaixaDeAtualizacao } from './ui/faixaDeAtualizacao.js';
 import { criarFaixaDeTetos } from './ui/faixaDeTetos.js';
 import { criarFaixaDeVencimentos } from './ui/faixaDeVencimentos.js';
@@ -170,7 +171,9 @@ const acoes = criarAcoesDoMes({
   mesAberto: () => ({ ano: estado.ano, mes: estado.mes }),
   local,
   gerarId,
-  dialogoLancamento: criarDialogoLancamento(elemento('dialogo-lancamento'), { local }),
+  dialogoLancamento: criarDialogoLancamento(elemento('dialogo-lancamento'), {
+    local, seletorDeCategoria: criarSeletorDeCategoria(elemento('seletor-categoria'), { local }),
+  }),
   dialogoCategoria: criarDialogoCategoria(elemento('dialogo-categoria'), { local }),
   dialogoCopia: criarDialogoCopia(elemento('dialogo-copia'), { local }),
   confirmacao,
