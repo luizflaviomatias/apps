@@ -311,12 +311,12 @@ export default {
   'dolar.rotulo': 'Cotação do dólar',
   'dolar.fechamento': 'Fechamento · {data}, {hora}',
 
-  'mes.sobraAnterior': 'Sobra dos meses anteriores',
+  'mes.sobraAnterior': 'Saldo dos meses anteriores',
   'mes.faltaAnterior': 'Falta dos meses anteriores',
   'mes.saldoAcumulado': 'Saldo acumulado no ano',
-  'mes.sobraDaPrimeira': 'Sobra da 1ª quinzena',
+  'mes.sobraDaPrimeira': 'Saldo da 1ª quinzena',
   'mes.guardado': 'Guardado',
-  'mes.saldoComSobra': 'Saldo com a sobra',
+  'mes.saldoComSobra': 'Saldo acumulado',
   'lancamento.recorrente': '· todo mês',
   'dialogo.parcelas': 'Parcelas',
   'dialogo.repetir': 'Repete todo mês (conta fixa)',
@@ -565,7 +565,7 @@ export default {
 
   // Relatório por fonte (3.24.0)
   'menu.porFonte': 'Recebimentos e gastos por fonte',
-  'menu.porFonte.descricao': 'O que entrou, saiu e sobrou em cada fonte',
+  'menu.porFonte.descricao': 'O que entrou, o que saiu e o saldo de cada fonte',
   'porFonte.periodo': 'Período',
   'porFonte.mes': 'Mês',
   'porFonte.ano': 'Ano',

@@ -311,12 +311,12 @@ export default {
   'dolar.rotulo': 'US dollar rate',
   'dolar.fechamento': 'Close · {data}, {hora}',
 
-  'mes.sobraAnterior': 'Left over from earlier months',
+  'mes.sobraAnterior': 'Balance from earlier months',
   'mes.faltaAnterior': 'Short from earlier months',
   'mes.saldoAcumulado': 'Running balance this year',
-  'mes.sobraDaPrimeira': 'Left over from 1st half',
+  'mes.sobraDaPrimeira': 'Balance from 1st half',
   'mes.guardado': 'Saved',
-  'mes.saldoComSobra': 'Balance with leftover',
+  'mes.saldoComSobra': 'Running balance',
   'lancamento.recorrente': '· every month',
   'dialogo.parcelas': 'Installments',
   'dialogo.repetir': 'Repeats every month (fixed bill)',
@@ -565,7 +565,7 @@ export default {
 
   // Relatório por fonte (3.24.0)
   'menu.porFonte': 'Income and expenses by source',
-  'menu.porFonte.descricao': 'What came in, went out and is left in each source',
+  'menu.porFonte.descricao': 'What came in, what went out and the balance of each source',
   'porFonte.periodo': 'Period',
   'porFonte.mes': 'Month',
   'porFonte.ano': 'Year',
