@@ -11,6 +11,7 @@ main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
 a { color: var(--link); }
 h1 { font-size: clamp(28px, 6vw, 38px); line-height: 1.15; margin: 8px 0 4px; }
 h2 { font-size: 21px; margin: 32px 0 8px; scroll-margin-top: 16px; }
+h3 { font-size: 18px; margin: 22px 0 4px; scroll-margin-top: 16px; }
 .sub, .voltar, footer { color: var(--suave); }
 .sub { margin: 0 0 20px; }
 .voltar { margin: 0; font-size: 15px; }
