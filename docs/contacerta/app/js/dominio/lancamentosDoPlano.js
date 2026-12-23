@@ -196,7 +196,7 @@ function* vezesDisponiveis(agenda, hoje, estaDisponivel) {
  * O mês de acordo com os planos: inclui o que falta, atualiza o que mudou e tira o que não vale mais.
  * Lançamento pago, ou que não veio de um plano, fica como está; o que a pessoa mudou à mão também, enquanto o plano o usar.
  * @param {object[]} lancamentos
- * @param {Array<{ plano: object, parte?: 1 | 2, valorCentavos: number }>} previstos o que os cronogramas pedem para este mês
+ * @param {Array<{ plano: object, parte?: 1 | 2, valorCentavos: number, fonte?: string }>} previstos o que os cronogramas pedem para este mês
  * @param {{ mes: { ano: number, mes: number }, gerarId: () => string, ehLinhaVaziaDaReserva: (lancamento: object) => boolean }} contexto
  * @returns {object[]} a própria lista recebida, quando nada muda
  */
@@ -226,7 +226,7 @@ function atualizar(lancamento, { plano, parte, valorCentavos }, { ano, mes }) {
   return estaEmDia ? lancamento : criarLancamento({ ...lancamento, descricao: plano.nome, valorCentavos, dia });
 }
 
-function novoLancamento({ plano, parte, valorCentavos }, { ano, mes }, gerarId) {
+function novoLancamento({ plano, parte, valorCentavos, fonte }, { ano, mes }, gerarId) {
   const categoria = CATEGORIA_DO_PLANO[plano.tipo];
   return criarLancamento({
     id: gerarId(),
@@ -235,6 +235,7 @@ function novoLancamento({ plano, parte, valorCentavos }, { ano, mes }, gerarId) 
     valorCentavos,
     dia: limitarDiaAoMes(diaDaVez(plano.agenda, parte), ano, mes),
     categoria: ehCategoriaConhecida(categoria) ? categoria : undefined,
+    fonte,
     plano: { tipo: plano.tipo, id: plano.id, parte },
   });
 }

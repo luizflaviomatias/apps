@@ -2,6 +2,7 @@ import { cabecalhoDePeriodo, ouvirTrocaDePeriodo } from './cabecalhoDePeriodo.js
 import { escaparHtml } from './formatacao.js';
 import { cartoesDosGrupos } from './gastosPorGrupo.js';
 import { cartaoDaRegra503020 } from './regra503020.js';
+import { cartaoDoSaldoPorFonte, saldoPorFonteEstaAberto } from './saldoPorFonte.js';
 
 /**
  * Aba anual em "big numbers", com os gastos do ano por grupo e categoria, por mês e por descrição.
@@ -10,7 +11,7 @@ import { cartaoDaRegra503020 } from './regra503020.js';
 export function criarPainelAnual(container, { local, aoTrocarAno }) {
   ouvirTrocaDePeriodo(container, aoTrocarAno);
 
-  function renderizar({ ano, resumo, gastosPorCategoria, regra }) {
+  function renderizar({ ano, resumo, gastosPorCategoria, regra, saldosPorFonte = [] }) {
     const { t, formatarMoeda } = local;
     const linhaDeResumo = (rotulo, centavos, percentual) => {
       const complemento = percentual === undefined ? '' : `<small>${percentual}%</small>`;
@@ -31,6 +32,7 @@ export function criarPainelAnual(container, { local, aoTrocarAno }) {
         ${numeroGrande(t('anual.rendaComprometida'), `${resumo.percentualComprometido}%`)}
         ${numeroGrande(t('anual.maiorGasto'), formatarMoeda(resumo.maiorCategoria.totalCentavos), '', resumo.maiorCategoria.descricao)}
       </div>
+      ${cartaoDoSaldoPorFonte(saldosPorFonte, local, { aberto: saldoPorFonteEstaAberto(container) })}
       ${regra ? cartaoDaRegra503020(regra, local) : ''}
       ${gastosPorCategoria.totalCentavos === 0 ? '' : `
       <h3 class="titulo-de-secao">${t('anual.gastosPorCategoria')}</h3>

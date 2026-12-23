@@ -33,17 +33,20 @@
     <button type="button" class="botao-primario tela-bloqueio__botao" data-acao="desbloquear" data-i18n="bloqueio.desbloquear">Desbloquear</button>
   </section>
   <header class="topo">
-    <img class="topo__marca" src="icones/livresim-icone.svg" alt="" width="36" height="36">
-    <h1 aria-label="Livre Sim">Livre<span class="topo__cifrao" aria-hidden="true">$</span>im</h1>
-    <div class="topo__acoes">
-      <button id="botao-valores" class="botao-icone botao-no-topo botao-valores" type="button"></button>
-      <button id="botao-visualizacao" class="botao-visualizacao" type="button"></button>
-      <div id="seletor-de-idioma" class="seletor-de-idioma"></div>
-      <button id="botao-menu" class="botao-icone botao-no-topo botao-menu" type="button"
-              aria-label="Abrir menu" data-i18n-aria="menu.abrir" aria-haspopup="dialog" aria-controls="menu-lateral" aria-expanded="false">
-        <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
+    <div class="topo__linha">
+      <img class="topo__marca" src="icones/livresim-icone.svg" alt="" width="36" height="36">
+      <h1 aria-label="Livre Sim">Livre<span class="topo__cifrao" aria-hidden="true">$</span>im</h1>
+      <div class="topo__acoes">
+        <button id="botao-valores" class="botao-icone botao-no-topo botao-valores" type="button"></button>
+        <button id="botao-visualizacao" class="botao-visualizacao" type="button"></button>
+        <div id="seletor-de-idioma" class="seletor-de-idioma"></div>
+        <button id="botao-menu" class="botao-icone botao-no-topo botao-menu" type="button"
+                aria-label="Abrir menu" data-i18n-aria="menu.abrir" aria-haspopup="dialog" aria-controls="menu-lateral" aria-expanded="false">
+          <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
     </div>
+    <nav id="rastro" class="rastro" aria-label="Onde você está" data-i18n-aria="rastro.titulo" hidden></nav>
   </header>
 
   <main class="conteudo">
@@ -58,6 +61,13 @@
       <div id="seletor-mes" class="cartao seletor-mes"></div>
       <div class="cabecalho-mes">
         <h2 id="titulo-mes" class="cabecalho-mes__titulo"></h2>
+        <button id="botao-copiar-mes" class="botao-icone botao-copiar" type="button"
+                aria-label="Copiar este mês para os meses seguintes" title="Copiar este mês para os meses seguintes"
+                data-i18n-aria="mes.copiar" data-i18n-title="mes.copiar">
+          <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M4 16V6a3 3 0 0 1 3-3h9"/><path d="M12 14.5h5"/><path d="m14.8 12 2.5 2.5-2.5 2.5"/></svg>
+        </button>
+      </div>
+      <div class="atalhos-do-mes">
         <button id="botao-tarefas" class="botao-tarefas" type="button"
                 aria-label="Abrir a lista de tarefas" title="Abrir a lista de tarefas"
                 data-i18n-aria="tarefas.abrir" data-i18n-title="tarefas.abrir">
@@ -65,10 +75,9 @@
           <span data-i18n="tarefas.titulo">Tarefas</span>
           <span id="contador-tarefas" class="botao-tarefas__contador" hidden></span>
         </button>
-        <button id="botao-copiar-mes" class="botao-icone botao-copiar" type="button"
-                aria-label="Copiar este mês para os meses seguintes" title="Copiar este mês para os meses seguintes"
-                data-i18n-aria="mes.copiar" data-i18n-title="mes.copiar">
-          <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M4 16V6a3 3 0 0 1 3-3h9"/><path d="M12 14.5h5"/><path d="m14.8 12 2.5 2.5-2.5 2.5"/></svg>
+        <button id="botao-contas" class="botao-tarefas" type="button">
+          <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="m9 11 2 2 4-4"/></svg>
+          <span data-i18n="menu.contas">Contas a pagar</span>
         </button>
       </div>
       <div id="grade-do-mes"></div>
@@ -105,6 +114,10 @@
     <section id="tela-categorias" data-tela-conteudo="categorias" aria-label="Categorias" data-i18n-aria="menu.categorias" hidden>
       <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
       <div id="painel-categorias"></div>
+    </section>
+    <section id="tela-fontes" data-tela-conteudo="fontes" aria-label="Fontes de recebimento" data-i18n-aria="fontes.titulo" hidden>
+      <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
+      <div id="painel-fontes"></div>
     </section>
     <section id="tela-comparacao" data-tela-conteudo="comparacao" aria-label="Este mês comparado com o anterior" data-i18n-aria="menu.comparacao" hidden>
       <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
@@ -174,6 +187,12 @@
           <button type="button" class="menu-lateral__opcao" data-tela="categorias">
             <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
             <span><strong data-i18n="menu.categorias">Categorias</strong><small data-i18n="menu.categorias.descricao">Cadastre as categorias dos gastos</small></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="menu-lateral__opcao" data-tela="fontes">
+            <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11v3"/><path d="M16 13.5h.01"/></svg>
+            <span><strong data-i18n="fontes.titulo">Fontes de recebimento</strong><small data-i18n="fontes.descricao">De onde vem o seu dinheiro</small></span>
           </button>
         </li>
       </ul>
@@ -323,6 +342,12 @@
         <legend data-i18n="categoria.titulo">Categoria</legend>
         <button type="button" class="campo-de-escolha" data-campo="escolher-categoria" aria-haspopup="dialog"></button>
       </fieldset>
+      <label><span data-campo="rotulo-fonte">Fonte</span>
+        <select name="fonte"></select>
+      </label>
+      <label data-campo="nova-fonte" hidden><span data-i18n="fontes.nomeDaNova">Nome da nova fonte</span>
+        <input name="novaFonte" maxlength="40" autocomplete="off" enterkeyhint="done">
+      </label>
       <p class="dialogo__erro" data-campo="erro" role="alert"></p>
       <div class="dialogo__acoes">
         <button type="submit" value="cancelar" formnovalidate class="botao-secundario" data-i18n="dialogo.cancelar">Cancelar</button>
@@ -366,6 +391,9 @@
         <legend data-i18n="categoria.titulo">Categoria</legend>
         <button type="button" class="campo-de-escolha" data-campo="escolher-categoria" aria-haspopup="dialog"></button>
       </fieldset>
+      <label><span data-i18n="fontes.pagarCom">Pagar com</span>
+        <select name="fonte"></select>
+      </label>
       <label class="opcao-marcar"><input type="checkbox" name="pago"> <span data-i18n="cupom.pago">Já está pago</span></label>
       <p class="dialogo__erro" data-campo="erro" role="alert"></p>
       <div class="dialogo__acoes">
@@ -386,6 +414,20 @@
     <ul class="seletor__lista" data-campo="lista"></ul>
     <p class="seletor__vazio" data-campo="vazio" aria-live="polite" hidden></p>
     <p class="seletor__dica" data-i18n="categoria.dicaDoCadastro">Para criar ou mudar categorias, abra o menu → Categorias.</p>
+  </dialog>
+
+  <dialog id="dialogo-fonte" class="dialogo" aria-labelledby="titulo-dialogo-fonte">
+    <form>
+      <h2 id="titulo-dialogo-fonte" data-campo="titulo">Fonte</h2>
+      <label><span data-campo="rotulo-fonte">Fonte</span>
+        <select name="fonte"></select>
+      </label>
+      <label class="opcao-marcar"><input type="checkbox" name="proximos"> <span data-i18n="fontes.nosProximosMeses">Usar também nos próximos meses</span></label>
+      <div class="dialogo__acoes">
+        <button type="submit" value="cancelar" formnovalidate class="botao-secundario" data-i18n="dialogo.cancelar">Cancelar</button>
+        <button type="submit" value="salvar" class="botao-primario" data-i18n="dialogo.salvar">Salvar</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="dialogo-copia" class="dialogo">

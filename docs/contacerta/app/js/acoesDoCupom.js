@@ -144,6 +144,7 @@ export function criarAcoesDoCupom({
       dia: conferido.dia,
       pago: conferido.pago,
       categoria,
+      fonte: conferido.fonte,
       chaveDoCupom: leitura.chave?.chave,
     });
     repositorio.salvarMes(destino.ano, destino.mes, adicionarLancamento(repositorio.obterMes(destino.ano, destino.mes), gasto));

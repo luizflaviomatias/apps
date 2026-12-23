@@ -24,9 +24,12 @@ export function criarPlanosNosMeses({ repositorio, repositorioDoPlanejamento, ho
     const lancadosPorPlano = agrupar(lancamentosDePlanos(mesDeHoje), ({ lancamento }) => chaveDoPlano(lancamento.plano));
     const planos = planosComAgenda(repositorioDoPlanejamento.obter(), reserva());
     if (planos.length === 0 && lancadosPorPlano.size === 0) return;
-    const previstos = planos.flatMap((plano) =>
-      cronogramaDoPlano(plano, { hoje: mesDeHoje, lancados: lancadosPorPlano.get(chaveDoPlano(plano)) ?? [] })
-        .map((previsto) => ({ ...previsto, plano })));
+    const previstos = planos.flatMap((plano) => {
+      const lancados = lancadosPorPlano.get(chaveDoPlano(plano)) ?? [];
+      // Os lançamentos novos continuam pagos com a fonte escolhida no último.
+      const fonte = lancados.at(-1)?.lancamento.fonte;
+      return cronogramaDoPlano(plano, { hoje: mesDeHoje, lancados }).map((previsto) => ({ ...previsto, plano, fonte }));
+    });
     criarAnosProximos(previstos, mesDeHoje);
     gravarNosAnosSalvos(previstos, mesDeHoje);
   }

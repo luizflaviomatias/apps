@@ -1,12 +1,16 @@
 import { ehCategoriaConhecida } from '../dominio/categorias.js';
 import { ErroValorInvalido } from '../dominio/dinheiro.js';
+import { fonteDoLancamento, temVariasFontes } from '../dominio/fontes.js';
 import {
   PERIODO, TIPO, lancamentosDoIntervalo, periodosDoMes, totalizar,
 } from '../dominio/orcamento.js';
+import { totalizarPorFonte } from '../dominio/saldoPorFonte.js';
 import { VALOR_OCULTO } from '../i18n/localizacao.js';
 import { escaparHtml } from './formatacao.js';
 import { ICONE } from './icones.js';
 import { nomeDaCategoria } from './nomesDasCategorias.js';
+import { nomeDaFonte } from './nomesDasFontes.js';
+import { atualizarSaldoPorFonte, cartaoDoSaldoPorFonte, saldoPorFonteEstaAberto } from './saldoPorFonte.js';
 
 const CHAVE_DO_TITULO = {
   [PERIODO.PRIMEIRA]: 'mes.quinzena.primeira',
@@ -24,6 +28,8 @@ const TEXTOS_DO_GRUPO = {
  * Ao digitar um valor, só os totais são redesenhados — o campo em edição mantém o foco.
  * Gasto marcado como pago fica riscado e travado até ser desmarcado.
  * Cada gasto tem a etiqueta da categoria; ao tocar nela, `aoCategorizar` abre a troca.
+ * Com mais de uma fonte de recebimento no cadastro, cada lançamento mostra a sua (`aoTrocarFonte` abre a troca) e o
+ * resumo do mês ganha o saldo por fonte.
  * Com os valores ocultos, o campo de valor mostra a máscara e não aceita digitação.
  * Totais: o que entrou, o que foi gasto, o que foi guardado (reserva, poupança: não é gasto) e o que sobrou.
  * No modo quinzenal, a sobra da 1ª quinzena entra no saldo da 2ª. A sobra dos meses anteriores do ano
@@ -32,6 +38,7 @@ const TEXTOS_DO_GRUPO = {
 export function criarGradeDoMes(container, { local, ...acoes }) {
   let periodosExibidos = [];
   let sobraDosMesesAnteriores = 0;
+  let sobraDeCadaFonte = {};
 
   container.addEventListener('input', (evento) => {
     if (evento.target.matches('.campo-valor')) tratarDigitacaoDeValor(evento.target, acoes, local);
@@ -48,16 +55,19 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
     const acoesDosBotoes = {
       excluir: () => acoes.aoExcluir(idDaLinha(botao)),
       categorizar: () => acoes.aoCategorizar(idDaLinha(botao)),
+      'trocar-fonte': () => acoes.aoTrocarFonte(idDaLinha(botao)),
       adicionar: () => acoes.aoAdicionar(botao.dataset.tipo, intervaloDoBotao(botao)),
       'trocar-periodo': () => acoes.aoTrocarPeriodo(botao.dataset.periodo),
     };
     acoesDosBotoes[botao.dataset.acao]?.();
   });
 
-  /** @param {{ modo: string, ano: number, mes: number, lancamentos: object[], periodoAtivo: string, sobraAnterior?: number }} dados */
-  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo, sobraAnterior = 0 }) {
+  /** @param {{ modo: string, ano: number, mes: number, lancamentos: object[], periodoAtivo: string, sobraAnterior?: number,
+   *           sobraAnteriorPorFonte?: Record<string, number> }} dados */
+  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo, sobraAnterior = 0, sobraAnteriorPorFonte = {} }) {
     const { t } = local;
     sobraDosMesesAnteriores = sobraAnterior;
+    sobraDeCadaFonte = sobraAnteriorPorFonte;
     periodosExibidos = periodosDoMes(modo, ano, mes);
     const periodoAberto = periodosExibidos.find(({ periodo }) => periodo === periodoAtivo) ?? periodosExibidos[0];
     const temVariosPeriodos = periodosExibidos.length > 1;
@@ -74,7 +84,8 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
           ${blocoDeTotal(t(sobraAnterior > 0 ? 'mes.sobraAnterior' : 'mes.faltaAnterior'), 'mes-anterior')}
           ${blocoDeTotal(t('mes.saldoAcumulado'), 'mes-acumulado')}
         </div>`}
-      </section>`;
+      </section>
+      ${cartaoDoSaldoPorFonte(saldosPorFonte(lancamentos), local, { aberto: saldoPorFonteEstaAberto(container) })}`;
     atualizarTotais(lancamentos);
   }
 
@@ -83,6 +94,7 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
     exibirTotais('mes', doMes);
     escreverTotal('mes-anterior', sobraDosMesesAnteriores);
     marcarNegativo(escreverTotal('mes-acumulado', sobraDosMesesAnteriores + doMes.saldo), sobraDosMesesAnteriores + doMes.saldo);
+    atualizarSaldoPorFonte(container, saldosPorFonte(lancamentos), local);
     let sobraDoPeriodoAnterior = 0;
     for (const intervalo of periodosExibidos) {
       const doPeriodo = totalizar(lancamentosDoIntervalo(lancamentos, intervalo));
@@ -90,6 +102,10 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
       exibirTotais(intervalo.periodo, { ...doPeriodo, saldo: doPeriodo.saldo + sobraDoPeriodoAnterior });
       sobraDoPeriodoAnterior += doPeriodo.saldo;
     }
+  }
+
+  function saldosPorFonte(lancamentos) {
+    return totalizarPorFonte(lancamentos).map((saldo) => ({ ...saldo, anterior: sobraDeCadaFonte[saldo.fonte] ?? 0 }));
   }
 
   function exibirTotais(prefixo, { recebido, gasto, guardado, saldo }) {
@@ -208,7 +224,7 @@ function linhaDoLancamento(lancamento, { t, formatarParaEdicao, valoresEstaoOcul
     <li class="lancamento ${estaPago(lancamento) ? 'lancamento--pago' : ''}" data-id="${escaparHtml(id)}">
       ${marcador}
       <input class="campo-descricao" value="${nome}" aria-label="${t('lancamento.descricao')}" enterkeyhint="done" ${travado}>
-      <span class="lancamento__dia">${t('lancamento.dia', { dia })}${marcaDeRepeticao(lancamento, t)}${ehGasto(lancamento) ? etiquetaDaCategoria(nome, categoria, t) : ''}</span>
+      <span class="lancamento__dia">${t('lancamento.dia', { dia })}${marcaDeRepeticao(lancamento, t)}${ehGasto(lancamento) ? etiquetaDaCategoria(nome, categoria, t) : ''}${temVariasFontes() ? etiquetaDaFonte(nome, lancamento, t) : ''}</span>
       <input class="campo-valor" ${valor} inputmode="decimal"
              aria-label="${t('lancamento.valorDe', { descricao: nome })}" enterkeyhint="done" ${travado}>
       <button class="botao-icone botao-excluir" data-acao="excluir"
@@ -227,6 +243,13 @@ function etiquetaDaCategoria(nomeDoGasto, categoria, t) {
   return `
     <button type="button" class="etiqueta-categoria ${ehCategoriaConhecida(categoria) ? '' : 'etiqueta-categoria--vazia'}" data-acao="categorizar"
             aria-label="${t('categoria.trocar', { descricao: nomeDoGasto, categoria: nomeDaEtiqueta })}">${nomeDaEtiqueta}</button>`;
+}
+
+function etiquetaDaFonte(nomeDoLancamento, lancamento, t) {
+  const fonte = escaparHtml(nomeDaFonte({ t }, fonteDoLancamento(lancamento)));
+  return `
+    <button type="button" class="etiqueta-categoria etiqueta-fonte" data-acao="trocar-fonte"
+            aria-label="${t('fontes.trocar', { descricao: nomeDoLancamento, fonte })}">${ICONE.carteira}<span>${fonte}</span></button>`;
 }
 
 function ehGasto(lancamento) {

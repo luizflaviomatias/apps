@@ -1,5 +1,6 @@
 // Ponto de composição: cria as dependências, liga telas, ações e preferências, e guarda o estado da tela.
 import { criarAcoesDasCategorias } from './acoesDasCategorias.js';
+import { criarAcoesDasFontes } from './acoesDasFontes.js';
 import { criarAcoesDasTarefas } from './acoesDasTarefas.js';
 import { criarAcoesDoCupom } from './acoesDoCupom.js';
 import { criarAcoesDoMes } from './acoesDoMes.js';
@@ -23,6 +24,7 @@ import {
   AVISOS, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias, existemPreferenciasSalvas,
 } from './dados/preferencias.js';
 import { criarRepositorioCategorias } from './dados/repositorioCategorias.js';
+import { criarRepositorioFontes } from './dados/repositorioFontes.js';
 import { criarRepositorioLojas } from './dados/repositorioLojas.js';
 import { criarRepositorioOrcamento } from './dados/repositorioOrcamento.js';
 import { criarRepositorioPlanejamento } from './dados/repositorioPlanejamento.js';
@@ -34,6 +36,7 @@ import {
   contasAtrasadasAteHoje, contasAtrasadasDeMesesAnteriores, resumirContasAPagar, vencimentosDoDia,
 } from './dominio/contasAPagar.js';
 import { resumirEvolucaoDosGastos } from './dominio/evolucaoDeGastos.js';
+import { usarFontes } from './dominio/fontes.js';
 import { resumirGastosPorCategoria } from './dominio/gastosPorCategoria.js';
 import { corrigirPelaInflacao, inflacaoEntreAnos } from './dominio/inflacao.js';
 import {
@@ -44,6 +47,7 @@ import {
   avaliarTetos, compararCom503020, compromissoDasParcelas, custoMensalDoBasico, planoDoObjetivo, resumirDividas,
   situacaoDaReserva, tetosEmAlerta,
 } from './dominio/planejamento.js';
+import { sobraAnteriorPorFonte, totalizarPorFonte } from './dominio/saldoPorFonte.js';
 import { SITUACAO_DA_TAREFA, organizarTarefas } from './dominio/tarefas.js';
 import { aplicarTextosNaPagina, criarLocalizacao } from './i18n/localizacao.js';
 import { criarBuscaDeLicenca, criarLicenciamento } from './licenciamento.js';
@@ -64,6 +68,7 @@ import { criarConviteDeAvisos } from './ui/conviteDeAvisos.js';
 import { criarDialogoConfirmacao } from './ui/dialogoConfirmacao.js';
 import { criarDialogoConferirCupom } from './ui/dialogoConferirCupom.js';
 import { criarDialogoCopia } from './ui/dialogoCopia.js';
+import { criarDialogoFonte } from './ui/dialogoFonte.js';
 import { criarDialogoLancamento } from './ui/dialogoLancamento.js';
 import { criarDialogoOrigemDoCupom } from './ui/dialogoOrigemDoCupom.js';
 import { criarSeletorDeCategoria } from './ui/seletorDeCategoria.js';
@@ -80,6 +85,7 @@ import { criarPainelContasAPagar } from './ui/painelContasAPagar.js';
 import { criarPainelEvolucao } from './ui/painelEvolucao.js';
 import { criarPainelGraficoDeGastos } from './ui/painelGraficoDeGastos.js';
 import { criarPainelTarefas } from './ui/painelTarefas.js';
+import { criarRastro } from './ui/rastro.js';
 import { criarSeletorDeIdioma } from './ui/seletorDeIdioma.js';
 import { criarSeletorDeMes } from './ui/seletorDeMes.js';
 import { criarSeletorDeModo } from './ui/seletorDeModo.js';
@@ -87,6 +93,7 @@ import { criarTelaAssinatura } from './ui/telaAssinatura.js';
 import { criarTelaBackup } from './ui/telaBackup.js';
 import { criarTelaBoasVindas } from './ui/telaBoasVindas.js';
 import { criarTelaCategorias } from './ui/telaCategorias.js';
+import { criarTelaFontes } from './ui/telaFontes.js';
 import { criarTelaDeBloqueio } from './ui/telaDeBloqueio.js';
 import { AREA, criarTelaPlanejamento } from './ui/telaPlanejamento.js';
 import { VERSAO_DO_APP } from './versao.js';
@@ -110,6 +117,9 @@ const armazenamento = backupDoApp
 /** O cadastro de categorias vem antes de tudo: lançamentos, tetos e relatórios leem as categorias dele. */
 const repositorioDeCategorias = criarRepositorioCategorias({ armazenamento });
 usarCategorias(repositorioDeCategorias.obter());
+/** As fontes de recebimento também: os saldos por fonte leem delas. */
+const repositorioDeFontes = criarRepositorioFontes({ armazenamento });
+usarFontes(repositorioDeFontes.obter());
 const repositorio = criarRepositorioOrcamento({
   armazenamento,
   criarAnoInicial: (ano) => criarAnoConformePlanilha(ano, gerarId, modeloDoAnoNovo())
@@ -190,6 +200,9 @@ const planosNosMeses = criarPlanosNosMeses({
   gerarId,
   ehLinhaVaziaDaReserva,
 });
+const acoesDasFontes = criarAcoesDasFontes({
+  repositorio: repositorioDeFontes, gerarId, local, confirmacao, aviso, aoSalvar: () => navegacao.renderizarTelaAtual(),
+});
 const acoes = criarAcoesDoMes({
   repositorio,
   planos: planosNosMeses,
@@ -198,6 +211,8 @@ const acoes = criarAcoesDoMes({
   gerarId,
   dialogoLancamento: criarDialogoLancamento(elemento('dialogo-lancamento'), { local, seletorDeCategoria }),
   seletorDeCategoria,
+  dialogoFonte: criarDialogoFonte(elemento('dialogo-fonte'), { local }),
+  incluirFonte: acoesDasFontes.obterOuIncluir,
   dialogoCopia: criarDialogoCopia(elemento('dialogo-copia'), { local }),
   confirmacao,
   aviso,
@@ -277,6 +292,14 @@ const telaCategorias = criarTelaCategorias(elemento('painel-categorias'), {
   aoExcluir: proteger(acoesDasCategorias.excluir),
 });
 
+const telaFontes = criarTelaFontes(elemento('painel-fontes'), {
+  local,
+  idDoNome: acoesDasFontes.idDoNome,
+  aoIncluir: proteger(acoesDasFontes.obterOuIncluir),
+  aoRenomear: proteger(acoesDasFontes.renomear),
+  aoExcluir: proteger(acoesDasFontes.excluir),
+});
+
 const acoesDasTarefas = criarAcoesDasTarefas({
   repositorio: repositorioDeTarefas,
   hoje: relogio.hoje,
@@ -319,6 +342,7 @@ const grade = criarGradeDoMes(elemento('grade-do-mes'), {
   aoAlterarDescricao: proteger(acoes.alterarDescricao),
   aoMarcarPagamento: proteger(acoes.marcarPagamento),
   aoCategorizar: proteger(acoes.categorizar),
+  aoTrocarFonte: proteger(acoes.trocarFonte),
   aoExcluir: proteger(acoes.excluir),
   aoAdicionar: proteger(acoes.incluir),
   aoTrocarPeriodo: (periodo) => { estado.periodo = periodo; navegacao.renderizarTelaAtual(); },
@@ -365,6 +389,8 @@ const botaoDeValores = criarBotaoDeValores(elemento('botao-valores'), {
   local, aoAlternar: (valores) => alterarPreferencia('valores', valores),
 });
 
+const rastro = criarRastro(elemento('rastro'), { local, aoEscolherTela: (nome) => navegacao.abrirTela(nome) });
+
 const navegacao = criarNavegacao({
   telas: {
     assinatura: { renderizar: () => telaAssinatura.renderizar() },
@@ -378,6 +404,7 @@ const navegacao = criarNavegacao({
     [AREA.DIVIDAS]: { renderizar: proteger(renderizarDividas) },
     [AREA.OBJETIVOS]: { renderizar: proteger(renderizarObjetivos) },
     categorias: { renderizar: () => telaCategorias.renderizar({ grupos: descreverCadastro(local) }) },
+    fontes: { renderizar: () => telaFontes.renderizar({ fontes: acoesDasFontes.fontes() }) },
     comparacao: { renderizar: proteger(renderizarComparacao) },
     grafico: { renderizar: proteger(renderizarGrafico) },
     evolucao: { renderizar: proteger(renderizarEvolucao), aoAbrir: abrirPainelNoAnoAberto },
@@ -385,12 +412,13 @@ const navegacao = criarNavegacao({
   },
   secoes: document.querySelectorAll('[data-tela-conteudo]'),
   topo: document.querySelector('.topo'),
-  aoTrocarTela: (nome) => menuLateral.marcarTelaAtual(nome),
+  aoTrocarTela: (nome) => { menuLateral.marcarTelaAtual(nome); rastro.renderizar(nome); },
   bloqueadaEm: 'assinatura',
 });
 
 elemento('botao-copiar-mes').addEventListener('click', proteger(acoes.copiarParaMesesSeguintes));
 elemento('botao-tarefas').addEventListener('click', () => navegacao.abrirTela('tarefas'));
+elemento('botao-contas').addEventListener('click', () => navegacao.abrirTela('contas'));
 document.querySelector('.conteudo').addEventListener('click', (evento) => {
   const botaoDeVoltar = evento.target.closest('.botao-voltar[data-tela]');
   if (botaoDeVoltar) navegacao.abrirTela(botaoDeVoltar.dataset.tela);
@@ -450,6 +478,7 @@ function renderizarConviteDeAvisos() {
 }
 
 function renderizarMes() {
+  const mesesDoAno = repositorio.obterAno(estado.ano);
   renderizarCotacaoDoDolar();
   renderizarAvisoDeHoje();
   renderizarAvisoDosTetos();
@@ -467,7 +496,8 @@ function renderizarMes() {
     mes: estado.mes,
     lancamentos: acoes.lancamentosDoMes(),
     periodoAtivo: estado.periodo,
-    sobraAnterior: sobraDosMesesAnteriores(repositorio.obterAno(estado.ano), estado.mes),
+    sobraAnterior: sobraDosMesesAnteriores(mesesDoAno, estado.mes),
+    sobraAnteriorPorFonte: sobraAnteriorPorFonte(mesesDoAno, estado.mes),
   });
   renderizarResumoDasTarefas();
 }
@@ -580,6 +610,7 @@ function renderizarPainelAnual() {
   const gastosPorCategoria = resumirGastosPorCategoria(lancamentosPorMes.flat());
   painelAnual.renderizar({
     ano: estado.anoDoPainel, resumo, gastosPorCategoria, regra: compararCom503020(gastosPorCategoria, resumo.recebido),
+    saldosPorFonte: totalizarPorFonte(lancamentosPorMes.flat()),
   });
 }
 

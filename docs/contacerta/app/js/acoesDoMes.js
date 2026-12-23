@@ -1,11 +1,14 @@
 import {
   MESES_NO_ANO, adicionarLancamento, alterarLancamento, categorizarGastosSemCategoria, copiarLancamentosParaMes,
-  criarLancamento, mesclarCopiaNoDestino, mesesSeguintes, parcelarCompra, removerLancamento, repetirNosMesesSeguintes,
+  criarLancamento, ehMesPosterior, mesclarCopiaNoDestino, mesesSeguintes, parcelarCompra, removerLancamento, repetirNosMesesSeguintes,
+  trocarFonteDaMesmaConta,
 } from './dominio/orcamento.js';
 
 const MESES_OFERECIDOS_NA_COPIA = 12;
 /** A conta fixa marcada como "repete todo mês" vai para os 11 meses seguintes (um ano, contando o de hoje). */
 const MESES_DA_RECORRENCIA = 11;
+/** Até onde procurar, nos anos já salvos, as outras vezes de uma conta que trocou de fonte. */
+const ANOS_DA_TROCA_DE_FONTE = 100;
 
 /** Sem planejamento ligado (nos testes de uma ação só), os lançamentos não têm plano para acompanhar. */
 const SEM_PLANOS = Object.freeze({
@@ -19,10 +22,11 @@ const SEM_PLANOS = Object.freeze({
  * Cada ação salva e pede para a tela se redesenhar; erros de armazenamento são tratados por quem chama.
  * Lançamentos do planejamento avisam `planos`: o pagamento mexe no plano, excluir pula só aquele mês e o que for
  * mudado à mão não é recalculado.
+ * `incluirFonte(nome)` cria a fonte de recebimento digitada junto com o lançamento e devolve o id dela.
  * `aoLerCupom` é chamado quando a pessoa escolhe "Ler cupom fiscal" na janela de novo gasto.
  */
 export function criarAcoesDoMes({
-  repositorio, mesAberto, local, gerarId, dialogoLancamento, seletorDeCategoria, dialogoCopia, confirmacao, aviso,
+  repositorio, mesAberto, local, gerarId, dialogoLancamento, seletorDeCategoria, dialogoFonte, incluirFonte, dialogoCopia, confirmacao, aviso,
   aoSalvar, aoDigitarValor, aoLerCupom, planos = SEM_PLANOS,
 }) {
   function lancamentosDoMes() {
@@ -97,6 +101,34 @@ export function criarAcoesDoMes({
     return categorizados;
   }
 
+  /** De onde veio o recebimento ou com qual fonte o gasto é pago; se a pessoa quiser, também nos próximos meses. */
+  async function trocarFonte(id) {
+    const lancamento = acharNoMes(id);
+    const escolha = await dialogoFonte.abrir(lancamento);
+    if (!escolha) return;
+    const { fonte, nosProximosMeses } = escolha;
+    salvarMes(alterarLancamento(lancamentosDoMes(), id, { fonte }));
+    const outrosTrocados = nosProximosMeses ? trocarFonteNosProximosMeses(lancamento, fonte) : 0;
+    if (outrosTrocados > 0) aviso.mostrar(local.t('fontes.aplicadaAosProximos', { n: outrosTrocados }));
+    aoSalvar();
+  }
+
+  /** @returns {number} quantos lançamentos trocaram de fonte */
+  function trocarFonteNosProximosMeses(modelo, fonte) {
+    const aberto = mesAberto();
+    let trocados = 0;
+    for (const ano of repositorio.anosSalvosEntre(aberto.ano, aberto.ano + ANOS_DA_TROCA_DE_FONTE)) {
+      const meses = repositorio.obterAno(ano);
+      const depois = meses.map((lancamentos, mes) =>
+        (ehMesPosterior({ ano, mes }, aberto) ? trocarFonteDaMesmaConta(lancamentos, modelo, fonte) : lancamentos));
+      const antes = meses.flat();
+      const mudaram = depois.flat().filter((lancamento, indice) => lancamento !== antes[indice]).length;
+      if (mudaram > 0) repositorio.salvarAno(ano, depois);
+      trocados += mudaram;
+    }
+    return trocados;
+  }
+
   async function excluir(id) {
     const lancamento = acharNoMes(id);
     const confirmou = await confirmacao.perguntar({
@@ -118,7 +150,8 @@ export function criarAcoesDoMes({
     const digitado = await dialogoLancamento.abrir({ tipo, intervalo, diaSugerido: intervalo.primeiroDia });
     if (!digitado) return;
     if (digitado.lerCupom) return aoLerCupom();
-    const { parcelas = 1, repetir = false, ...dados } = digitado;
+    const { parcelas = 1, repetir = false, novaFonte, ...dados } = digitado;
+    if (novaFonte) dados.fonte = incluirFonte(novaFonte);
     const dia = Math.min(Math.max(dados.dia, intervalo.primeiroDia), intervalo.ultimoDia);
     if (parcelas > 1) return incluirParcelado({ ...dados, dia }, parcelas);
     const lancamento = criarLancamento({ ...dados, dia, tipo, id: gerarId(), ...(repetir ? { recorrencia: gerarId() } : {}) });
@@ -134,6 +167,7 @@ export function criarAcoesDoMes({
       parcelas,
       dia: dados.dia,
       categoria: dados.categoria,
+      fonte: dados.fonte,
       mesInicial: mesAberto(),
       gerarId,
     });
@@ -173,6 +207,6 @@ export function criarAcoesDoMes({
   }
 
   return {
-    lancamentosDoMes, alterarValor, alterarDescricao, categorizar, marcarPagamento, marcarPagamentoEm, excluir, incluir, copiarParaMesesSeguintes,
+    lancamentosDoMes, alterarValor, alterarDescricao, categorizar, trocarFonte, marcarPagamento, marcarPagamentoEm, excluir, incluir, copiarParaMesesSeguintes,
   };
 }

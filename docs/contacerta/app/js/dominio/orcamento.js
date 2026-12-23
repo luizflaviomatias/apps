@@ -1,5 +1,6 @@
 // Regras do orçamento, por mês ou por quinzena. Funções puras: recebem dados, devolvem dados novos.
 import { CATEGORIAS_DE_DINHEIRO_GUARDADO, ehIdDeCategoria } from './categorias.js';
+import { FONTE_PADRAO, ehIdDeFonte, fonteDoLancamento } from './fontes.js';
 
 export const TIPO = Object.freeze({ RECEITA: 'receita', DESPESA: 'despesa' });
 export const QUINZENA = Object.freeze({ PRIMEIRA: 'primeira', SEGUNDA: 'segunda' });
@@ -116,7 +117,7 @@ export function mesclarCopiaNoDestino(lancamentosDoDestino, copias) {
  * `valorDaParcelaCentavos` é o valor de cada parcela. Devolve o mês de cada parcela e o lançamento dela.
  * @returns {Array<{ ano: number, mes: number, lancamento: object }>}
  */
-export function parcelarCompra({ descricao, valorDaParcelaCentavos, parcelas, dia, categoria, mesInicial, gerarId }) {
+export function parcelarCompra({ descricao, valorDaParcelaCentavos, parcelas, dia, categoria, fonte, mesInicial, gerarId }) {
   if (!Number.isInteger(parcelas) || parcelas < 2) throw new ErroLancamentoInvalido(`parcelas ${parcelas}`);
   const grupo = gerarId();
   return Array.from({ length: parcelas }, (_, indice) => {
@@ -130,6 +131,7 @@ export function parcelarCompra({ descricao, valorDaParcelaCentavos, parcelas, di
         valorCentavos: valorDaParcelaCentavos,
         dia: limitarDiaAoMes(dia, mesDaParcela.ano, mesDaParcela.mes),
         categoria,
+        fonte,
         parcela: { grupo, numero: indice + 1, total: parcelas },
       }),
     };
@@ -156,6 +158,7 @@ export function repetirNosMesesSeguintes(lancamento, { mesDeOrigem, meses, lanca
 /**
  * `pago` marca o gasto já quitado; dados salvos antes dessa marca chegam sem ela e valem como não pagos.
  * `categoria` é só dos gastos e é opcional: sem ela, o gasto aparece como "sem categoria" nos gráficos.
+ * `fonte` é a fonte de recebimento de onde o dinheiro veio (recebimento) ou com a qual se paga (gasto); a padrão não é guardada.
  * `parcela` ({ grupo, numero, total }) marca uma parcela de compra parcelada, espalhada pelos meses.
  * `recorrencia` (um id) liga as cópias de uma conta fixa que se repete todo mês.
  * `chaveDoCupom` (a chave de acesso de 44 posições) marca o gasto lançado pela leitura de um cupom fiscal.
@@ -165,7 +168,7 @@ export function repetirNosMesesSeguintes(lancamento, { mesDeOrigem, meses, lanca
  * Todos são opcionais: dados salvos antes deles chegam sem eles e continuam valendo.
  */
 export function criarLancamento({
-  id, descricao, tipo, valorCentavos, dia, pago = false, categoria, parcela, recorrencia, chaveDoCupom, plano,
+  id, descricao, tipo, valorCentavos, dia, pago = false, categoria, fonte, parcela, recorrencia, chaveDoCupom, plano,
 }) {
   const descricaoLimpa = String(descricao ?? '').trim();
   if (!id) throw new ErroLancamentoInvalido('id ausente');
@@ -180,6 +183,7 @@ export function criarLancamento({
   if (typeof pago !== 'boolean') throw new ErroLancamentoInvalido(`marca de pago ${pago}`);
   // Só o formato: a categoria pode ter saído do cadastro depois (o gasto passa a contar como sem categoria).
   if (categoria !== undefined && !ehIdDeCategoria(categoria)) throw new ErroLancamentoInvalido(`categoria "${categoria}"`);
+  if (fonte !== undefined && !ehIdDeFonte(fonte)) throw new ErroLancamentoInvalido(`fonte "${fonte}"`);
   if (parcela !== undefined && !ehParcelaValida(parcela)) throw new ErroLancamentoInvalido(`parcela ${JSON.stringify(parcela)}`);
   if (recorrencia !== undefined && (typeof recorrencia !== 'string' || recorrencia === '')) {
     throw new ErroLancamentoInvalido(`recorrência ${recorrencia}`);
@@ -187,13 +191,14 @@ export function criarLancamento({
   if (chaveDoCupom !== undefined && !ehChaveDoCupom(chaveDoCupom)) throw new ErroLancamentoInvalido(`chave do cupom ${chaveDoCupom}`);
   if (plano !== undefined && !ehPlanoValido(plano)) throw new ErroLancamentoInvalido(`plano ${JSON.stringify(plano)}`);
   const categoriaDoGasto = tipo === TIPO.DESPESA && categoria !== undefined ? { categoria } : {};
+  const daFonte = fonte !== undefined && fonte !== FONTE_PADRAO ? { fonte } : {};
   const daParcela = tipo === TIPO.DESPESA && parcela !== undefined
     ? { parcela: Object.freeze({ grupo: parcela.grupo, numero: parcela.numero, total: parcela.total }) } : {};
   const daRecorrencia = recorrencia !== undefined ? { recorrencia } : {};
   const doCupom = tipo === TIPO.DESPESA && chaveDoCupom !== undefined ? { chaveDoCupom } : {};
   const doPlano = tipo === TIPO.DESPESA && plano !== undefined ? { plano: copiarPlano(plano) } : {};
   return Object.freeze({
-    id, descricao: descricaoLimpa, tipo, valorCentavos, dia, pago, ...categoriaDoGasto, ...daParcela, ...daRecorrencia, ...doCupom, ...doPlano,
+    id, descricao: descricaoLimpa, tipo, valorCentavos, dia, pago, ...categoriaDoGasto, ...daFonte, ...daParcela, ...daRecorrencia, ...doCupom, ...doPlano,
   });
 }
 
@@ -232,6 +237,23 @@ export function categorizarGastosSemCategoria(lancamentos, descricao, categoria)
     lancamento.tipo === TIPO.DESPESA && lancamento.categoria === undefined && lancamento.descricao === descricao;
   return lancamentos.map((lancamento) =>
     (precisaDeCategoria(lancamento) ? criarLancamento({ ...lancamento, categoria }) : lancamento));
+}
+
+/**
+ * Dá a `fonte` aos lançamentos da mesma conta que `modelo` (as outras parcelas, as repetições, o mesmo plano ou a mesma
+ * descrição) que ainda usam a fonte que ele usava; os outros lançamentos voltam intactos.
+ */
+export function trocarFonteDaMesmaConta(lancamentos, modelo, fonte) {
+  const deveTrocar = (lancamento) => ehDaMesmaConta(lancamento, modelo) && fonteDoLancamento(lancamento) === fonteDoLancamento(modelo);
+  return lancamentos.map((lancamento) => (deveTrocar(lancamento) ? criarLancamento({ ...lancamento, fonte }) : lancamento));
+}
+
+function ehDaMesmaConta(um, outro) {
+  if (um.tipo !== outro.tipo) return false;
+  return um.descricao === outro.descricao
+    || (um.parcela !== undefined && um.parcela.grupo === outro.parcela?.grupo)
+    || (um.recorrencia !== undefined && um.recorrencia === outro.recorrencia)
+    || (um.plano !== undefined && um.plano.tipo === outro.plano?.tipo && um.plano.id === outro.plano.id);
 }
 
 /** Tira a categoria dos gastos em que `deveRetirar(categoria)` vale; os outros lançamentos voltam intactos. */

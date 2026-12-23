@@ -135,13 +135,27 @@ button:disabled { cursor: default; }
 /* Topo */
 .topo {
   position: sticky; top: 0; z-index: 2;
-  display: flex; align-items: center; gap: 10px;
-  padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 8px;
   background: var(--marca);
   color: var(--sobre-marca);
 }
+.topo__linha { display: flex; align-items: center; gap: 10px; }
 .topo h1 { margin: 0; font-family: var(--fonte-titulo); font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; }
 .topo__marca { flex: none; width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .35); }
+/* Em tela estreita, o ícone sai para o botão do menu não passar da borda. */
+@media (max-width: 374px) { .topo__marca { display: none; } }
+/* Rastro da navegação */
+.rastro ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; font-size: .84rem; color: var(--sobre-marca-suave); }
+.rastro li { display: flex; align-items: center; min-width: 0; min-height: 32px; white-space: nowrap; }
+.rastro li:not(:last-child) { flex: none; }
+.rastro li + li::before { content: "›"; content: "›" / ""; margin: 0 7px; }
+.rastro li span { overflow: hidden; text-overflow: ellipsis; }
+.rastro button {
+  min-height: 32px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent;
+  color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px;
+}
+.rastro button:active { background: rgb(255 255 255 / .18); }
+.rastro [aria-current] { color: var(--sobre-marca); font-weight: 700; }
 .topo__cifrao { color: var(--destaque); }
 
 .conteudo {
@@ -221,6 +235,8 @@ button:disabled { cursor: default; }
   border: 1.5px solid var(--marca-texto); border-radius: 999px; background: var(--superficie); color: var(--marca-texto);
   font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer;
 }
+.atalhos-do-mes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.atalhos-do-mes .botao-tarefas { justify-content: center; min-height: 44px; font-size: .88rem; }
 .botao-tarefas .icone { width: 16px; height: 16px; }
 .botao-tarefas__contador {
   min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--marca-texto); color: var(--superficie);
@@ -295,6 +311,9 @@ button:disabled { cursor: default; }
 }
 .etiqueta-categoria--vazia { background: transparent; border: 1px dashed var(--borda-forte); color: var(--texto-suave); }
 .etiqueta-categoria:active { filter: brightness(.95); }
+.etiqueta-fonte { display: inline-flex; align-items: center; gap: 4px; background: transparent; border-color: var(--borda-forte); color: var(--texto-suave); }
+.etiqueta-fonte .icone { width: 14px; height: 14px; }
+.etiqueta-fonte span { overflow: hidden; text-overflow: ellipsis; }
 .campo-valor { grid-area: valor; }
 .botao-excluir { grid-area: excluir; min-width: 44px; min-height: 44px; }
 .lancamento input:not([type="checkbox"]) {
@@ -407,6 +426,15 @@ button:disabled { cursor: default; }
 .resumo-mes .total__rotulo { color: var(--sobre-marca-suave); }
 .resumo-mes .total__valor { color: var(--sobre-marca); }
 .resumo-mes .valor--negativo { color: var(--sobre-marca-negativo); }
+
+/* Saldo por fonte de recebimento */
+.saldo-por-fonte { padding: 4px 16px; }
+.saldo-por-fonte summary { display: list-item; padding: 12px 0; cursor: pointer; font-weight: 700; }
+.saldo-por-fonte__lista { list-style: none; margin: 0; padding: 0; }
+.saldo-por-fonte__lista li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--borda); font-variant-numeric: tabular-nums; }
+.saldo-por-fonte__topo { display: flex; justify-content: space-between; gap: 8px; }
+.saldo-por-fonte__topo span { min-width: 0; overflow-wrap: anywhere; }
+.saldo-por-fonte__lista small { color: var(--texto-suave); font-size: .85rem; }
 
 /* Painel anual */
 .big-numbers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
@@ -784,11 +812,11 @@ a.menu-lateral__opcao { text-decoration: none; }
 .seletor__dica { margin: 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); font-size: .88rem; color: var(--texto-suave); border-top: 1px solid var(--borda); background: var(--superficie); }
 .dialogo h2 { margin: 0 0 16px; font-size: 1.25rem; }
 .dialogo label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: .95rem; font-weight: 600; }
-.dialogo input {
+.dialogo input, .dialogo select {
   font-size: var(--texto-de-campo); min-height: var(--toque); padding: 10px 12px; border-radius: var(--raio-pequeno);
   border: 1.5px solid var(--borda-forte); background: var(--superficie); color: var(--texto); font-weight: 400;
 }
-.dialogo input:focus { outline: none; border-color: var(--marca-texto); box-shadow: 0 0 0 3px var(--marca-suave); }
+.dialogo input:focus, .dialogo select:focus { outline: none; border-color: var(--marca-texto); box-shadow: 0 0 0 3px var(--marca-suave); }
 .dialogo__pergunta { margin: 4px 0 20px; font-size: 1.05rem; line-height: 1.45; }
 .dialogo__erro { color: var(--negativo); min-height: 1.2em; margin: 0 0 8px; font-size: .95rem; }
 .dialogo__acoes { display: flex; gap: 10px; justify-content: flex-end; }

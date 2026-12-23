@@ -13,6 +13,8 @@ const CHAVE_DAS_PREFERENCIAS = 'contacerta:preferencias';
 const CHAVE_DO_PLANEJAMENTO = 'contacerta:planejamento';
 /** Cadastro de categorias dos gastos (desde a 3.18.0; sem ele, valem as categorias iniciais). */
 const CHAVE_DAS_CATEGORIAS = 'contacerta:categorias';
+/** Fontes de recebimento criadas pela pessoa (desde a 3.23.0; sem elas, só existe o salário). */
+const CHAVE_DAS_FONTES = 'contacerta:fontes';
 /** Lojas já lidas em cupons: nome, ramo e a categoria usada da última vez (desde a 3.19.0). */
 const CHAVE_DAS_LOJAS = 'contacerta:lojas';
 const MESES_NO_ANO = 12;
@@ -42,7 +44,7 @@ export class ErroBackupRecusado extends Error {
 /** Mudou algo que entra no backup? (a cotação do dólar, por exemplo, não entra) */
 export function entraNoBackup(chave) {
   return chave.startsWith(PREFIXO_DO_ANO) || chave === CHAVE_DAS_TAREFAS || chave === CHAVE_DAS_PREFERENCIAS
-    || chave === CHAVE_DO_PLANEJAMENTO || chave === CHAVE_DAS_CATEGORIAS || chave === CHAVE_DAS_LOJAS
+    || chave === CHAVE_DO_PLANEJAMENTO || chave === CHAVE_DAS_CATEGORIAS || chave === CHAVE_DAS_FONTES || chave === CHAVE_DAS_LOJAS
     || Object.values(CHAVES_DA_IDENTIDADE).includes(chave);
 }
 
@@ -72,6 +74,7 @@ export function montarBackup(entradas, { versaoDoApp, geradoEm }) {
     preferencias: lerJson(entradas[CHAVE_DAS_PREFERENCIAS]) ?? {},
     ...comPlanejamento(lerJson(entradas[CHAVE_DO_PLANEJAMENTO])),
     ...comCategorias(lerJson(entradas[CHAVE_DAS_CATEGORIAS])),
+    ...comFontes(lerJson(entradas[CHAVE_DAS_FONTES])),
     ...comLojas(lerJson(entradas[CHAVE_DAS_LOJAS])),
   };
   return { app: APP_DO_BACKUP, formato: FORMATO_DO_BACKUP, versaoDoApp, geradoEm, contagens: contar(dados), dados };
@@ -97,6 +100,11 @@ function comPlanejamento(planejamento) {
 /** O cadastro de categorias só entra quando a pessoa já mexeu nele (e ele é legível). */
 function comCategorias(categorias) {
   return Array.isArray(categorias) ? { categorias } : {};
+}
+
+/** As fontes só entram quando a pessoa já criou alguma (e o cadastro é legível). */
+function comFontes(fontes) {
+  return Array.isArray(fontes) ? { fontes } : {};
 }
 
 /** As lojas só entram quando a pessoa já leu algum cupom (e elas são legíveis). */
@@ -142,6 +150,7 @@ export function lerBackup(texto) {
   if (dados.categorias !== undefined && !Array.isArray(dados.categorias)) {
     throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'categorias ilegíveis');
   }
+  if (dados.fontes !== undefined && !Array.isArray(dados.fontes)) throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'fontes ilegíveis');
   if (dados.lojas !== undefined && !ehObjeto(dados.lojas)) throw new ErroBackupRecusado(MOTIVO_DA_RECUSA.CORROMPIDO, 'lojas ilegíveis');
   return backup;
 }
@@ -186,13 +195,15 @@ export function planejarRestauracao(entradasAtuais, backup, identidade) {
   gravar[CHAVE_DAS_PREFERENCIAS] = JSON.stringify(backup.dados.preferencias);
   if (backup.dados.planejamento !== undefined) gravar[CHAVE_DO_PLANEJAMENTO] = JSON.stringify(backup.dados.planejamento);
   if (backup.dados.categorias !== undefined) gravar[CHAVE_DAS_CATEGORIAS] = JSON.stringify(backup.dados.categorias);
+  if (backup.dados.fontes !== undefined) gravar[CHAVE_DAS_FONTES] = JSON.stringify(backup.dados.fontes);
   if (backup.dados.lojas !== undefined) gravar[CHAVE_DAS_LOJAS] = JSON.stringify(backup.dados.lojas);
   for (const [campo, chave] of Object.entries(CHAVES_DA_IDENTIDADE)) {
     if (identidade?.[campo]) gravar[chave] = identidade[campo];
   }
   // Backup sem cadastro de categorias (de antes da 3.18.0, ou de quem nunca mexeu nele): volta a carga inicial.
+  // Sem fontes (de antes da 3.23.0): só o salário.
   // Sem lojas (de antes da 3.19.0): o app esquece as lojas, como num aparelho novo.
-  const substituidas = [CHAVE_DAS_CATEGORIAS, CHAVE_DAS_LOJAS];
+  const substituidas = [CHAVE_DAS_CATEGORIAS, CHAVE_DAS_FONTES, CHAVE_DAS_LOJAS];
   const apagar = Object.keys(entradasAtuais).filter((chave) => (chave.startsWith(PREFIXO_DO_ANO) || substituidas.includes(chave))
     && !(chave in gravar));
   return { gravar, apagar };

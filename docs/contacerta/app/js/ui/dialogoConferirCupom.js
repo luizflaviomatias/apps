@@ -1,15 +1,17 @@
 import { ErroValorInvalido } from '../dominio/dinheiro.js';
+import { FONTE_PADRAO } from '../dominio/fontes.js';
 import { diasNoMes } from '../dominio/orcamento.js';
 import { escaparHtml } from './formatacao.js';
 import { ICONE } from './icones.js';
 import { nomeDaCategoria } from './nomesDasCategorias.js';
+import { opcoesDeFonte } from './nomesDasFontes.js';
 
 /**
- * Conferência do gasto lido de um cupom, antes de salvar: loja (descrição), valor, dia, categoria e "já pago".
+ * Conferência do gasto lido de um cupom, antes de salvar: loja (descrição), valor, dia, categoria, fonte e "já pago".
  * Nada é gravado aqui. A categoria pode ser uma do cadastro (`{ categoria }`) ou uma nova sugerida pelo ramo
  * da loja (`{ nova: { nome, grupo } }`, marcada como "nova"); tocar no campo abre a lista de categorias e troca.
  * `abrir(leitura)` devolve uma Promise com
- * `{ descricao, valorCentavos, dia, pago, escolha: { categoria? } | { nova } }`, ou `undefined` se a pessoa cancelar.
+ * `{ descricao, valorCentavos, dia, pago, fonte, escolha: { categoria? } | { nova } }`, ou `undefined` se a pessoa cancelar.
  */
 export function criarDialogoConferirCupom(dialogo, { local, seletorDeCategoria }) {
   const formulario = dialogo.querySelector('form');
@@ -21,6 +23,7 @@ export function criarDialogoConferirCupom(dialogo, { local, seletorDeCategoria }
     dia: formulario.elements.dia,
     mes: dialogo.querySelector('[data-campo="mes"]'),
     escolherCategoria: dialogo.querySelector('[data-campo="escolher-categoria"]'),
+    fonte: formulario.elements.fonte,
     pago: formulario.elements.pago,
     erro: dialogo.querySelector('[data-campo="erro"]'),
   };
@@ -54,7 +57,7 @@ export function criarDialogoConferirCupom(dialogo, { local, seletorDeCategoria }
       if (!(erro instanceof ErroValorInvalido)) throw erro;
     }
     if (!(valorCentavos > 0)) return mostrarErro(local.t('cupom.erroValor', { exemplo: local.valorDeExemplo() }), campos.valor);
-    return fechar({ descricao: campos.descricao.value.trim(), valorCentavos, dia, pago: campos.pago.checked, escolha });
+    return fechar({ descricao: campos.descricao.value.trim(), valorCentavos, dia, pago: campos.pago.checked, fonte: campos.fonte.value, escolha });
   });
   dialogo.addEventListener('cancel', () => resolverAberto(undefined));
 
@@ -83,6 +86,8 @@ export function criarDialogoConferirCupom(dialogo, { local, seletorDeCategoria }
     campos.dia.max = ultimoDia;
     campos.dia.value = dia;
     campos.mes.textContent = foraDoMesAberto ? local.t('cupom.vaiPara', { mes: local.mesEAno({ ano, mes }) }) : '';
+    campos.fonte.innerHTML = opcoesDeFonte(local, FONTE_PADRAO);
+    campos.fonte.value = FONTE_PADRAO;
     campos.pago.checked = true;
     campos.erro.textContent = '';
     mostrarCategoria(escolhaInicial);
