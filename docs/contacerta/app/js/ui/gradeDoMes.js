@@ -19,8 +19,8 @@ const CHAVE_DO_TITULO = {
 };
 
 const TEXTOS_DO_GRUPO = {
-  [TIPO.RECEITA]: { titulo: 'mes.recebimentos', botao: 'mes.adicionarRecebimento' },
-  [TIPO.DESPESA]: { titulo: 'mes.gastos', botao: 'mes.adicionarGasto' },
+  [TIPO.RECEITA]: { titulo: 'mes.recebimentos', botao: 'mes.adicionarRecebimento', total: 'recebido' },
+  [TIPO.DESPESA]: { titulo: 'mes.gastos', botao: 'mes.adicionarGasto', total: 'gasto' },
 };
 
 /**
@@ -31,6 +31,7 @@ const TEXTOS_DO_GRUPO = {
  * Cada gasto tem a etiqueta da categoria; ao tocar nela, `aoCategorizar` abre a troca.
  * Com mais de uma fonte de recebimento no cadastro, cada lançamento mostra a sua (`aoTrocarFonte` abre a troca) e o
  * saldo por fonte aparece no fim.
+ * Tocar no título de Recebimentos ou de Gastos mostra ou esconde a lista (`aoAlternarGrupo`); escondida, fica o total.
  * Os lançamentos ainda sem valor ficam recolhidos em "Sem valor (12)"; no mês em que nada tem valor, todos aparecem.
  * Com os valores ocultos, o campo de valor mostra a máscara e não aceita digitação.
  * Totais: o que entrou, o que foi gasto, o que foi guardado (reserva, poupança: não é gasto) e o que sobrou.
@@ -60,14 +61,16 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
       categorizar: () => acoes.aoCategorizar(idDaLinha(botao)),
       'trocar-fonte': () => acoes.aoTrocarFonte(idDaLinha(botao)),
       adicionar: () => acoes.aoAdicionar(botao.dataset.tipo, intervaloDoBotao(botao)),
+      'alternar-grupo': () => acoes.aoAlternarGrupo(botao.dataset.tipo, alternarGrupo(botao)),
       'trocar-periodo': () => acoes.aoTrocarPeriodo(botao.dataset.periodo),
     };
     acoesDosBotoes[botao.dataset.acao]?.();
   });
 
   /** @param {{ modo: string, ano: number, mes: number, lancamentos: object[], periodoAtivo: string,
-   *           sobraAnteriorPorFonte?: Record<string, number> }} dados */
-  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo, sobraAnteriorPorFonte = {} }) {
+   *           gruposFechados?: string[], sobraAnteriorPorFonte?: Record<string, number> }} dados
+   *   gruposFechados: tipos de lançamento com a lista escondida */
+  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo, gruposFechados = [], sobraAnteriorPorFonte = {} }) {
     const { t } = local;
     sobraDeCadaFonte = sobraAnteriorPorFonte;
     periodosExibidos = periodosDoMes(modo, ano, mes);
@@ -76,7 +79,9 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
     lembrarSemValor(`${ano}-${mes}-${periodoAberto.periodo}`, lancamentosDoIntervalo(lancamentos, periodoAberto));
     container.innerHTML = `
       ${temVariosPeriodos ? abasDosPeriodos(periodosExibidos, periodoAberto.periodo, t) : ''}
-      ${cartaoDoPeriodo(periodoAberto, lancamentos, { comRodape: temVariosPeriodos, semValorAberto: semValor.aberto }, local)}
+      ${cartaoDoPeriodo(periodoAberto, lancamentos, {
+        comRodape: temVariosPeriodos, semValorAberto: semValor.aberto, gruposFechados,
+      }, local)}
       ${cartaoDoSaldoPorFonte(saldosPorFonte(lancamentos), local, { aberto: saldoPorFonteEstaAberto(container) })}`;
     atualizarTotais(lancamentos);
   }
@@ -152,6 +157,14 @@ function idDaLinha(elemento) {
   return elemento.closest('[data-id]').dataset.id;
 }
 
+/** @returns {boolean} se a lista ficou aberta */
+function alternarGrupo(botao) {
+  const aberto = botao.getAttribute('aria-expanded') !== 'true';
+  botao.setAttribute('aria-expanded', String(aberto));
+  botao.closest('.grupo').querySelector(`#lista-${botao.dataset.tipo}`).hidden = !aberto;
+  return aberto;
+}
+
 function intervaloDoBotao(botao) {
   return { primeiroDia: Number(botao.dataset.primeiroDia), ultimoDia: Number(botao.dataset.ultimoDia) };
 }
@@ -173,19 +186,20 @@ function abasDosPeriodos(periodos, periodoAtivo, t) {
     </div>`;
 }
 
-function cartaoDoPeriodo(intervalo, lancamentos, { comRodape, semValorAberto }, local) {
+function cartaoDoPeriodo(intervalo, lancamentos, { comRodape, semValorAberto, gruposFechados }, local) {
   const { t } = local;
   const { periodo, primeiroDia, ultimoDia } = intervalo;
   const titulo = t(CHAVE_DO_TITULO[periodo]);
   const doPeriodo = lancamentosDoIntervalo(lancamentos, intervalo);
-  const doTipo = (tipo) => doPeriodo.filter((lancamento) => lancamento.tipo === tipo);
+  const grupo = (tipo) => grupoDeLancamentos(tipo, intervalo, doPeriodo.filter((lancamento) => lancamento.tipo === tipo),
+    { semValorAberto, fechado: gruposFechados.includes(tipo) }, local);
   return `
     <section class="quinzena" aria-label="${titulo}">
       <header class="quinzena__cabecalho">
         <h3>${titulo}</h3><span class="quinzena__periodo">${t('mes.dias', { inicio: primeiroDia, fim: ultimoDia })}</span>
       </header>
-      ${grupoDeLancamentos(TIPO.RECEITA, intervalo, doTipo(TIPO.RECEITA), semValorAberto, local)}
-      ${grupoDeLancamentos(TIPO.DESPESA, intervalo, doTipo(TIPO.DESPESA), semValorAberto, local)}
+      ${grupo(TIPO.RECEITA)}
+      ${grupo(TIPO.DESPESA)}
       ${comRodape ? `
       <footer class="quinzena__rodape">
         ${periodo === PERIODO.SEGUNDA ? blocoDeTotal(t('mes.sobraDaPrimeira'), `${periodo}-sobra`) : ''}
@@ -197,7 +211,7 @@ function cartaoDoPeriodo(intervalo, lancamentos, { comRodape, semValorAberto }, 
     </section>`;
 }
 
-function grupoDeLancamentos(tipo, { primeiroDia, ultimoDia }, itens, semValorAberto, local) {
+function grupoDeLancamentos(tipo, { periodo, primeiroDia, ultimoDia }, itens, { semValorAberto, fechado }, local) {
   const { t } = local;
   const comValor = itens.filter(temValor);
   const aMostra = comValor.length > 0 ? comValor : itens;
@@ -206,11 +220,15 @@ function grupoDeLancamentos(tipo, { primeiroDia, ultimoDia }, itens, semValorAbe
   return `
     <div class="grupo grupo--${tipo}">
       <div class="grupo__cabecalho">
-        <h4>${t(textos.titulo)}</h4>
+        <h4><button type="button" class="grupo__alternar" data-acao="alternar-grupo" data-tipo="${tipo}"
+                    aria-expanded="${!fechado}" aria-controls="lista-${tipo}">
+          <span>${t(textos.titulo)}</span>${ICONE.descer}
+          <strong class="grupo__total" data-total="${periodo}-${textos.total}"></strong></button></h4>
         <button class="botao-adicionar" data-acao="adicionar" data-tipo="${tipo}"
                 data-primeiro-dia="${primeiroDia}" data-ultimo-dia="${ultimoDia}"
                 aria-label="${t(textos.botao)}" title="${t(textos.botao)}">${ICONE.mais}</button>
       </div>
+      <div id="lista-${tipo}" ${fechado ? 'hidden' : ''}>
       <ul class="lista-lancamentos">
         ${itens.length === 0 ? `<li class="lista-vazia">${t('mes.nenhumLancamento')}</li>` : ''}
         ${linhas(aMostra, local)}
@@ -220,6 +238,7 @@ function grupoDeLancamentos(tipo, { primeiroDia, ultimoDia }, itens, semValorAbe
         <summary>${t('mes.semValor', { n: recolhidos.length })}</summary>
         <ul class="lista-lancamentos">${linhas(recolhidos, local)}</ul>
       </details>`}
+      </div>
     </div>`;
 }
 

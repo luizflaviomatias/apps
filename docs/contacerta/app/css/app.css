@@ -286,14 +286,23 @@ button:disabled { cursor: default; }
 .grupo { margin-top: 16px; }
 .grupo__cabecalho { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .grupo__cabecalho h4 {
-  display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem;
+  flex: 1; min-width: 0; margin: 0; font-size: 1rem;
 }
-.grupo__cabecalho h4::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+/* O título inteiro mostra ou esconde a lista; escondida, o total aparece no lugar dela */
+.grupo__alternar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; width: 100%; min-height: var(--toque); padding: 0 12px 0 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.grupo__alternar .icone { flex: none; width: 20px; height: 20px; transition: transform .15s; }
+.grupo__alternar[aria-expanded="false"] .icone { transform: rotate(-90deg); }
+.grupo__alternar[aria-expanded="true"] .grupo__total { display: none; }
+.grupo__total { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.grupo__alternar::before { flex: none; content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
 .grupo--receita h4 { color: var(--receita); }
 .grupo--despesa h4 { color: var(--despesa); }
 
 .botao-adicionar {
-  display: inline-grid; place-items: center;
+  display: inline-grid; flex: none; place-items: center;
   width: var(--toque); height: var(--toque); padding: 0; border: 0; border-radius: 50%;
   background: var(--destaque); color: var(--sobre-destaque);
 }

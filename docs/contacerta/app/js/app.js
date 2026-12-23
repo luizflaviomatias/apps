@@ -23,7 +23,7 @@ import {
 import { criarBuscaDaCotacao, criarBuscaNaAwesomeApi, criarCotacaoDoDolar } from './dados/cotacaoDoDolar.js';
 import { criarAnoConformePlanilha, ehLinhaVaziaDaReserva, linhasDoPrimeiroUso } from './dados/modeloPlanilha.js';
 import {
-  AVISOS, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias, existemPreferenciasSalvas,
+  AVISOS, GRUPO_DO_MES, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias, existemPreferenciasSalvas,
 } from './dados/preferencias.js';
 import { criarRepositorioCategorias } from './dados/repositorioCategorias.js';
 import { criarRepositorioFontes } from './dados/repositorioFontes.js';
@@ -184,6 +184,9 @@ const ANOS_COM_CATEGORIAS = Object.freeze({ antesDeHoje: 50, depoisDeHoje: 50 })
 const MESES_DE_COMPROMISSO = 12;
 const MOEDA_DO_IPCA = 'BRL';
 
+/** Onde fica guardado se a lista de cada tipo de lançamento está aberta na tela do mês. */
+const PREFERENCIA_DO_GRUPO = Object.freeze({ [TIPO.RECEITA]: 'recebimentosDoMes', [TIPO.DESPESA]: 'gastosDoMes' });
+
 const estado = {
   /** Dias que faltam do teste grátis; sem valor para quem assina. */
   diasDeTeste: undefined,
@@ -237,7 +240,10 @@ const acoes = criarAcoesDoMes({
   confirmacao,
   aviso,
   desfazer,
-  aoMostrarDia: (dia) => { estado.periodo = periodoDoDia(modoDeControle(), dia); },
+  aoMostrarLancamento: ({ tipo, dia }) => {
+    estado.periodo = periodoDoDia(modoDeControle(), dia);
+    lembrarGrupoDoMes(tipo, true);
+  },
   aoSalvar: atualizarMesesETela,
   aoDigitarValor: (lancamentos) => { desfazer.retirar(); atualizarTotaisDoMes(lancamentos); reagendarAvisos(); },
   aoLerCupom: () => acoesDoCupom.lerCupom(),
@@ -371,6 +377,7 @@ const grade = criarGradeDoMes(elemento('grade-do-mes'), {
   aoExcluir: proteger(acoes.excluir),
   aoAdicionar: proteger(acoes.incluir),
   aoTrocarPeriodo: (periodo) => { estado.periodo = periodo; navegacao.renderizarTelaAtual(); },
+  aoAlternarGrupo: lembrarGrupoDoMes,
 });
 const painelContas = criarPainelContasAPagar(elemento('painel-contas'), {
   local,
@@ -546,6 +553,7 @@ function renderizarMes() {
     mes: estado.mes,
     lancamentos,
     periodoAtivo: estado.periodo,
+    gruposFechados: gruposFechadosNoMes(),
     sobraAnteriorPorFonte: sobraAnteriorPorFonte(mesesDoAno, estado.mes),
   });
   renderizarResumoDasTarefas();
@@ -562,6 +570,14 @@ function renderizarTelaDasTarefas() {
 
 function tarefasAbertas() {
   return organizarTarefas(acoesDasTarefas.tarefas()).abertas;
+}
+
+function lembrarGrupoDoMes(tipo, aberto) {
+  preferencias.alterar({ [PREFERENCIA_DO_GRUPO[tipo]]: aberto ? GRUPO_DO_MES.ABERTO : GRUPO_DO_MES.FECHADO });
+}
+
+function gruposFechadosNoMes() {
+  return Object.keys(PREFERENCIA_DO_GRUPO).filter((tipo) => preferencias.obter()[PREFERENCIA_DO_GRUPO[tipo]] === GRUPO_DO_MES.FECHADO);
 }
 
 /** Durante a digitação de um valor: a lista não é redesenhada, para o campo não perder o foco. */

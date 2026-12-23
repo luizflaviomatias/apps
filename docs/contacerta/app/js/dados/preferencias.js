@@ -1,4 +1,4 @@
-// Preferências da pessoa (controle, tema, idioma, moeda, valores à vista ou ocultos, avisos e bloqueio), guardadas no aparelho.
+// Preferências da pessoa (controle, tema, idioma, moeda, valores à vista ou ocultos, grupos do mês, avisos e bloqueio), guardadas no aparelho.
 // O armazenamento é injetado (localStorage no app, memória nos testes).
 import { MODO } from '../dominio/orcamento.js';
 
@@ -7,6 +7,8 @@ export const IDIOMA = Object.freeze({ PORTUGUES: 'pt-BR', ESPANHOL: 'es-ES', ING
 export const MOEDA = Object.freeze({ REAL: 'BRL', EURO: 'EUR', DOLAR: 'USD' });
 /** Valores em dinheiro na tela: à vista ou escondidos (para abrir o app perto de outras pessoas). */
 export const VALORES = Object.freeze({ VISIVEIS: 'visiveis', OCULTOS: 'ocultos' });
+/** Recebimentos e gastos na tela do mês: com a lista aberta ou só com o total. */
+export const GRUPO_DO_MES = Object.freeze({ ABERTO: 'aberto', FECHADO: 'fechado' });
 /** Avisos no celular: de vencimento (sem valor = a pessoa ainda não respondeu ao convite) e de versão nova do app. */
 export const AVISOS = Object.freeze({ LIGADOS: 'ligados', DESLIGADOS: 'desligados' });
 export const HORARIOS_DOS_AVISOS = Object.freeze(['07:00', '08:00', '09:00', '10:00', '12:00', '18:00', '20:00']);
@@ -64,6 +66,8 @@ export function criarPreferencias({ armazenamento, idiomasDoAparelho, jaUsavaOAp
       idioma,
       moeda: moedaDoIdioma(idioma),
       valores: VALORES.VISIVEIS,
+      recebimentosDoMes: GRUPO_DO_MES.ABERTO,
+      gastosDoMes: GRUPO_DO_MES.ABERTO,
       avisos: undefined,
       horarioDosAvisos: HORARIO_PADRAO_DOS_AVISOS,
       avisosDeVersao: AVISOS.DESLIGADOS,
@@ -94,6 +98,8 @@ export function criarPreferencias({ armazenamento, idiomasDoAparelho, jaUsavaOAp
       idioma,
       moeda: valorValido(salvas.moeda, MOEDA) ?? moedaDoIdioma(idioma),
       valores: valorValido(salvas.valores, VALORES) ?? VALORES.VISIVEIS,
+      recebimentosDoMes: valorValido(salvas.recebimentosDoMes, GRUPO_DO_MES) ?? GRUPO_DO_MES.ABERTO,
+      gastosDoMes: valorValido(salvas.gastosDoMes, GRUPO_DO_MES) ?? GRUPO_DO_MES.ABERTO,
       avisos: valorValido(salvas.avisos, AVISOS),
       horarioDosAvisos: valorValido(salvas.horarioDosAvisos, HORARIOS_DOS_AVISOS) ?? HORARIO_PADRAO_DOS_AVISOS,
       avisosDeVersao: valorValido(salvas.avisosDeVersao, AVISOS) ?? avisosDeVersaoPadrao,

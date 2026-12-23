@@ -1,5 +1,5 @@
 import {
-  MESES_NO_ANO, adicionarLancamento, alterarLancamento, categorizarGastosSemCategoria, copiarLancamentosParaMes,
+  TIPO, MESES_NO_ANO, adicionarLancamento, alterarLancamento, categorizarGastosSemCategoria, copiarLancamentosParaMes,
   criarLancamento, diaSugerido, diasNoMes, ehMesPosterior, mesclarCopiaNoDestino, mesesSeguintes, parcelarCompra, removerLancamento, repetirNosMesesSeguintes,
   trocarFonteDaMesmaConta,
 } from './dominio/orcamento.js';
@@ -27,14 +27,14 @@ const SEM_PLANOS = Object.freeze({
  * Lançamentos do planejamento avisam `planos`: o pagamento mexe no plano, excluir pula só aquele mês e o que for
  * mudado à mão não é recalculado.
  * Excluir, copiar e mudar vários meses podem ser desfeitos: `desfazer` guarda como estava e oferece a volta.
- * `aoMostrarDia(dia)` avisa em que dia o lançamento salvo ficou, para a tela abrir a quinzena dele.
+ * `aoMostrarLancamento({ tipo, dia })` avisa qual lançamento foi salvo, para a tela abrir a quinzena e a lista dele.
  * `hoje()` dá o dia sugerido para o lançamento novo.
  * `incluirFonte(nome)` cria a fonte de recebimento digitada junto com o lançamento e devolve o id dela.
  * `aoLerCupom` é chamado quando a pessoa escolhe "Ler cupom fiscal" na janela de novo gasto.
  */
 export function criarAcoesDoMes({
   repositorio, mesAberto, hoje, local, gerarId, dialogoLancamento, seletorDeCategoria, dialogoFonte, incluirFonte, dialogoCopia, confirmacao, aviso,
-  aoSalvar, aoDigitarValor, aoLerCupom, planos = SEM_PLANOS, aoMostrarDia = () => {},
+  aoSalvar, aoDigitarValor, aoLerCupom, planos = SEM_PLANOS, aoMostrarLancamento = () => {},
   desfazer = { marcar: () => undefined, oferecer: (ponto, texto) => aviso.mostrar(texto) },
 }) {
   function lancamentosDoMes() {
@@ -161,7 +161,7 @@ export function criarAcoesDoMes({
     if (repetir) repetirConta(acharNoMes(id));
     const outrosMudados = nosProximosMeses
       ? mudarProximosMeses((lancamentos, seguinte) => alterarSerieNoMes(lancamentos, lancamento, alteracoes, seguinte)) : 0;
-    aoMostrarDia(dados.dia);
+    aoMostrarLancamento({ tipo: lancamento.tipo, dia: dados.dia });
     aoSalvar();
     desfazer.oferecer(ponto, outrosMudados > 0 ? local.t('serie.alterada', { n: outrosMudados }) : local.t('lancamento.alterado'));
   }
@@ -221,7 +221,7 @@ export function criarAcoesDoMes({
     const lancamento = criarLancamento({ ...dados, dia, tipo, id: gerarId(), ...(repetir ? { recorrencia: gerarId() } : {}) });
     salvarMes(adicionarLancamento(lancamentosDoMes(), lancamento));
     if (repetir) avisarRepeticao(repetirConta(lancamento));
-    aoMostrarDia(dia);
+    aoMostrarLancamento({ tipo, dia });
     aoSalvar();
   }
 
@@ -240,7 +240,7 @@ export function criarAcoesDoMes({
       repositorio.salvarMes(ano, mes, adicionarLancamento(repositorio.obterMes(ano, mes), lancamento));
     }
     aviso.mostrar(local.t('parcelas.lancadas', { n: parcelas }));
-    aoMostrarDia(dados.dia);
+    aoMostrarLancamento({ tipo: TIPO.DESPESA, dia: dados.dia });
     aoSalvar();
   }
 
