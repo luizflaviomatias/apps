@@ -86,9 +86,21 @@
       <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
       <div id="painel-contas"></div>
     </section>
-    <section id="tela-planejamento" data-tela-conteudo="planejamento" aria-label="Planejamento" data-i18n-aria="menu.planejamento" hidden>
+    <section id="tela-reserva" data-tela-conteudo="reserva" aria-label="Reservas" data-i18n-aria="reserva.titulo" hidden>
       <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
-      <div id="painel-planejamento"></div>
+      <div id="painel-reserva"></div>
+    </section>
+    <section id="tela-tetos" data-tela-conteudo="tetos" aria-label="Teto de gasto por categoria" data-i18n-aria="tetos.titulo" hidden>
+      <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
+      <div id="painel-tetos"></div>
+    </section>
+    <section id="tela-dividas" data-tela-conteudo="dividas" aria-label="Painel de dívidas" data-i18n-aria="dividas.titulo" hidden>
+      <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
+      <div id="painel-dividas"></div>
+    </section>
+    <section id="tela-objetivos" data-tela-conteudo="objetivos" aria-label="Objetivos" data-i18n-aria="objetivos.titulo" hidden>
+      <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
+      <div id="painel-objetivos"></div>
     </section>
     <section id="tela-categorias" data-tela-conteudo="categorias" aria-label="Categorias" data-i18n-aria="menu.categorias" hidden>
       <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
@@ -135,9 +147,27 @@
       <p class="menu-lateral__secao" data-i18n="menu.planejar">Planejar</p>
       <ul class="menu-lateral__lista">
         <li>
-          <button type="button" class="menu-lateral__opcao" data-tela="planejamento">
+          <button type="button" class="menu-lateral__opcao" data-tela="reserva">
+            <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span><strong data-i18n="reserva.titulo">Reservas</strong><small data-i18n="reserva.descricao">Dinheiro guardado para imprevistos</small></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="menu-lateral__opcao" data-tela="tetos">
+            <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></svg>
+            <span><strong data-i18n="tetos.titulo">Teto de gasto por categoria</strong><small data-i18n="tetos.descricao">Quanto gastar por mês em cada uma</small></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="menu-lateral__opcao" data-tela="dividas">
+            <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>
+            <span><strong data-i18n="dividas.titulo">Painel de dívidas</strong><small data-i18n="dividas.descricao">O que falta pagar e qual quitar primeiro</small></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="menu-lateral__opcao" data-tela="objetivos">
             <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
-            <span><strong data-i18n="menu.planejamento">Planejamento</strong><small data-i18n="menu.planejamento.descricao">Reserva, tetos, objetivos e dívidas</small></span>
+            <span><strong data-i18n="objetivos.titulo">Objetivos</strong><small data-i18n="objetivos.descricao">Quanto guardar por mês para cada um</small></span>
           </button>
         </li>
         <li>

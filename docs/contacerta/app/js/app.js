@@ -88,7 +88,7 @@ import { criarTelaBackup } from './ui/telaBackup.js';
 import { criarTelaBoasVindas } from './ui/telaBoasVindas.js';
 import { criarTelaCategorias } from './ui/telaCategorias.js';
 import { criarTelaDeBloqueio } from './ui/telaDeBloqueio.js';
-import { criarTelaPlanejamento } from './ui/telaPlanejamento.js';
+import { AREA, criarTelaPlanejamento } from './ui/telaPlanejamento.js';
 import { VERSAO_DO_APP } from './versao.js';
 
 const elemento = (id) => document.getElementById(id);
@@ -186,7 +186,7 @@ const planosNosMeses = criarPlanosNosMeses({
   repositorio,
   repositorioDoPlanejamento,
   hoje: relogio.hoje,
-  reserva: () => ({ metaDaReservaCentavos: situacaoAtualDaReserva().metaCentavos, nomeDaReserva: local.t('reserva.titulo') }),
+  reserva: () => ({ metaDaReservaCentavos: situacaoAtualDaReserva().metaCentavos, nomeDaReserva: local.t('reserva.nomeDoLancamento') }),
   gerarId,
   ehLinhaVaziaDaReserva,
 });
@@ -210,8 +210,7 @@ const acoesDoPlanejamento = criarAcoesDoPlanejamento({
   repositorio: repositorioDoPlanejamento, gerarId, local, confirmacao, aviso, aoSalvar: atualizarMesesETela,
   haGastoComONome: planosNosMeses.haGastoComONome,
 });
-const telaPlanejamento = criarTelaPlanejamento(elemento('painel-planejamento'), {
-  local,
+const acoesNasTelasDoPlanejamento = {
   aoSalvarReserva: proteger(acoesDoPlanejamento.salvarReserva),
   aoSalvarTetos: proteger(acoesDoPlanejamento.salvarTetos),
   aoIncluirObjetivo: proteger(acoesDoPlanejamento.incluirObjetivo),
@@ -221,7 +220,12 @@ const telaPlanejamento = criarTelaPlanejamento(elemento('painel-planejamento'), 
   aoIncluirDivida: proteger(acoesDoPlanejamento.incluirDivida),
   aoAlterarDivida: proteger(acoesDoPlanejamento.alterarDivida),
   aoExcluirDivida: proteger(acoesDoPlanejamento.excluirDivida),
-});
+};
+const criarTelaDaArea = (area) => criarTelaPlanejamento(elemento(`painel-${area}`), { area, local, ...acoesNasTelasDoPlanejamento });
+const telaReserva = criarTelaDaArea(AREA.RESERVA);
+const telaTetos = criarTelaDaArea(AREA.TETOS);
+const telaDividas = criarTelaDaArea(AREA.DIVIDAS);
+const telaObjetivos = criarTelaDaArea(AREA.OBJETIVOS);
 
 const acoesDasCategorias = criarAcoesDasCategorias({
   repositorio: repositorioDeCategorias,
@@ -297,7 +301,7 @@ const faixaDeVencimentos = criarFaixaDeVencimentos(elemento('faixa-vencimentos')
   aoDispensar: () => { avisoDispensado.dispensarEm(relogio.hoje()); faixaDeVencimentos.esconder(); },
 });
 const faixaDeTetos = criarFaixaDeTetos(elemento('faixa-tetos'), {
-  local, aoVerPlanejamento: () => navegacao.abrirTela('planejamento'),
+  local, aoVerTetos: () => navegacao.abrirTela(AREA.TETOS),
 });
 const conviteDeAvisos = criarConviteDeAvisos(elemento('convite-avisos'), {
   local,
@@ -369,7 +373,10 @@ const navegacao = criarNavegacao({
     tarefas: { renderizar: proteger(renderizarTelaDasTarefas) },
     backup: { renderizar: renderizarBackup, aoAbrir: atualizarDataDoUltimoBackup },
     contas: { renderizar: proteger(renderizarContas) },
-    planejamento: { renderizar: proteger(renderizarPlanejamento) },
+    [AREA.RESERVA]: { renderizar: proteger(renderizarReserva) },
+    [AREA.TETOS]: { renderizar: proteger(renderizarTetos) },
+    [AREA.DIVIDAS]: { renderizar: proteger(renderizarDividas) },
+    [AREA.OBJETIVOS]: { renderizar: proteger(renderizarObjetivos) },
     categorias: { renderizar: () => telaCategorias.renderizar({ grupos: descreverCadastro(local) }) },
     comparacao: { renderizar: proteger(renderizarComparacao) },
     grafico: { renderizar: proteger(renderizarGrafico) },
@@ -600,30 +607,51 @@ function prepararAno(ano) {
   planosNosMeses.sincronizar();
 }
 
-/**
- * Planejamento: tetos no mês aberto; a reserva medida pelo básico dos últimos meses; objetivos; dívidas;
- * e as parcelas que já ocupam os próximos meses, contra a renda de costume.
- */
-function renderizarPlanejamento() {
-  const planejamento = acoesDoPlanejamento.planejamento();
-  const hoje = relogio.hoje();
-  const mesAberto = { ano: estado.ano, mes: estado.mes };
+/** O que os formulários dos planos usam para sugerir quinzena, dia e primeiro mês. */
+function baseDosPlanos() {
+  return { modo: modoDeControle(), hoje: relogio.hoje() };
+}
+
+/** A reserva é medida pelo básico dos últimos meses. */
+function renderizarReserva() {
+  const { agenda } = acoesDoPlanejamento.planejamento().reserva;
+  telaReserva.renderizar({ ...baseDosPlanos(), reserva: { ...situacaoAtualDaReserva(), agenda } });
+}
+
+/** Os tetos são conferidos no mês aberto. */
+function renderizarTetos() {
+  const { tetos } = acoesDoPlanejamento.planejamento();
+  telaTetos.renderizar({
+    ...baseDosPlanos(),
+    mes: { ano: estado.ano, mes: estado.mes },
+    tetos: avaliarTetos(tetos, acoes.lancamentosDoMes()),
+    tetosDefinidos: tetos,
+  });
+}
+
+/** As dívidas e as parcelas que já ocupam os próximos meses, contra a renda de costume. */
+function renderizarDividas() {
+  const proximosMeses = mesesSeguintes(relogio.hoje(), MESES_DE_COMPROMISSO).map(({ ano, mes }) => repositorio.obterMesSalvo(ano, mes));
+  telaDividas.renderizar({
+    ...baseDosPlanos(),
+    dividas: resumirDividas(acoesDoPlanejamento.planejamento().dividas),
+    compromissoFuturo: compromissoDasParcelas(proximosMeses, rendaDeCostume()),
+  });
+}
+
+/** Média do que entrou nos últimos meses com algum recebimento. */
+function rendaDeCostume() {
   const recebidos = ultimosMesesSalvos().map((lancamentos) => totalizar(lancamentos).recebido).filter((valor) => valor > 0);
-  const rendaMensal = recebidos.length === 0 ? 0 : Math.round(recebidos.reduce((soma, valor) => soma + valor, 0) / recebidos.length);
-  const proximosMeses = mesesSeguintes(hoje, MESES_DE_COMPROMISSO).map(({ ano, mes }) => repositorio.obterMesSalvo(ano, mes));
-  telaPlanejamento.renderizar({
-    modo: modoDeControle(),
-    mes: mesAberto,
-    hoje,
-    reserva: { ...situacaoAtualDaReserva(), agenda: planejamento.reserva.agenda },
-    tetos: avaliarTetos(planejamento.tetos, acoes.lancamentosDoMes()),
-    tetosDefinidos: planejamento.tetos,
-    objetivos: planejamento.objetivos.map((objetivo) => {
+  return recebidos.length === 0 ? 0 : Math.round(recebidos.reduce((soma, valor) => soma + valor, 0) / recebidos.length);
+}
+
+function renderizarObjetivos() {
+  telaObjetivos.renderizar({
+    ...baseDosPlanos(),
+    objetivos: acoesDoPlanejamento.planejamento().objetivos.map((objetivo) => {
       const { mes, guardadoNoMesCentavos } = planosNosMeses.partidaDoObjetivo(objetivo);
       return { objetivo, plano: planoDoObjetivo(objetivo, mes, { guardadoNoMesCentavos }) };
     }),
-    dividas: resumirDividas(planejamento.dividas),
-    compromissoFuturo: compromissoDasParcelas(proximosMeses, rendaMensal),
   });
 }
 

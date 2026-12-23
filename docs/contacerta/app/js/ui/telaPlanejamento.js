@@ -7,13 +7,16 @@ import { escaparHtml } from './formatacao.js';
 import { ICONE } from './icones.js';
 import { nomeDaCategoria } from './nomesDasCategorias.js';
 
+/** Cada área do planejamento tem a sua tela no menu. */
+export const AREA = Object.freeze({ RESERVA: 'reserva', TETOS: 'tetos', DIVIDAS: 'dividas', OBJETIVOS: 'objetivos' });
+
 const MAIOR_DIA_DO_MES = 31;
 const DIA_SUGERIDO = Object.freeze({ [QUINZENA.PRIMEIRA]: 10, [QUINZENA.SEGUNDA]: 25 });
 /** Opção do campo "Em qual quinzena": o valor do mês se divide, metade em cada uma. */
 const NAS_DUAS = 'ambas';
 
 /**
- * Tela "Planejamento": reserva de emergência, teto por categoria (no mês aberto), objetivos, dívidas e
+ * Tela de uma área do planejamento: reservas, teto por categoria (no mês aberto), objetivos, ou dívidas com
  * o que as parcelas já comprometem dos próximos meses. Cada formulário confere o que foi digitado aqui
  * mesmo e, se algo estiver errado, mostra o motivo sem perder o que a pessoa digitou.
  * Dívidas e objetivos são editados na própria lista; os que ainda não entram nos meses ganham o botão "Lançar nos meses",
@@ -21,7 +24,13 @@ const NAS_DUAS = 'ambas';
  * No modo quinzenal, a pessoa escolhe antes de salvar em qual quinzena o plano entra, ou se ele se divide entre as duas.
  * Com os valores ocultos, os campos de dinheiro mostram a máscara e os botões de salvar ficam travados.
  */
-export function criarTelaPlanejamento(container, { local, ...acoes }) {
+export function criarTelaPlanejamento(container, { area, local, ...acoes }) {
+  const desenharArea = {
+    [AREA.RESERVA]: secaoDaReserva,
+    [AREA.TETOS]: secaoDosTetos,
+    [AREA.DIVIDAS]: (dados) => secaoDasDividas(dados) + secaoDoCompromisso(dados),
+    [AREA.OBJETIVOS]: secaoDosObjetivos,
+  }[area];
   let dadosNaTela;
   /** Id da dívida ou do objetivo com o formulário de edição aberto. */
   let emEdicao;
@@ -166,21 +175,16 @@ export function criarTelaPlanejamento(container, { local, ...acoes }) {
   }
 
   /**
-   * @param {{ modo: string, mes: { ano: number, mes: number }, hoje: object, reserva: object, tetos: object[],
-   *           tetosDefinidos: Record<string, number>, objetivos: Array<{ objetivo: object, plano: object }>,
-   *           dividas: object, compromissoFuturo: { totalCentavos: number, proximoMesCentavos: number, percentualDaRenda: number } }} dados
+   * @param {{ modo: string, hoje: object }} dados e mais os da área:
+   *   reserva: `reserva`; tetos: `mes`, `tetos` e `tetosDefinidos` (centavos por categoria);
+   *   dívidas: `dividas` e `compromissoFuturo` ({ totalCentavos, proximoMesCentavos, percentualDaRenda });
+   *   objetivos: `objetivos` (lista de { objetivo, plano }).
    */
   function renderizar(dados) {
-    const { t } = local;
     dadosNaTela = dados;
     container.innerHTML = `
-      <h2 class="titulo-da-tela">${t('planejamento.titulo')}</h2>
-      <p class="nota-rodape">${t('planejamento.explicacao')}</p>
-      ${secaoDaReserva(dados.reserva)}
-      ${secaoDosTetos(dados)}
-      ${secaoDoCompromisso(dados.compromissoFuturo)}
-      ${secaoDosObjetivos(dados.objetivos)}
-      ${secaoDasDividas(dados.dividas)}`;
+      <h2 class="titulo-da-tela">${local.t(`${area}.titulo`)}</h2>
+      ${desenharArea(dados)}`;
   }
 
   function campoDeDinheiro(nome, centavos, { rotulo, atributos = '' }) {
@@ -252,7 +256,7 @@ export function criarTelaPlanejamento(container, { local, ...acoes }) {
       </div>`;
   }
 
-  function secaoDaReserva(reserva) {
+  function secaoDaReserva({ reserva }) {
     const { t, formatarMoeda } = local;
     const situacao = reserva.temMeta
       ? `
@@ -265,7 +269,6 @@ export function criarTelaPlanejamento(container, { local, ...acoes }) {
       : `<p class="plano__detalhe">${t('reserva.semBasico')}</p>`;
     return `
       <section class="cartao plano">
-        <h3>${t('reserva.titulo')}</h3>
         <p class="plano__detalhe">${t('reserva.explicacao')}</p>
         ${situacao}
         ${reserva.agenda ? `<p class="plano__detalhe">${fraseDaAgenda(reserva)}</p>` : ''}
@@ -289,7 +292,6 @@ export function criarTelaPlanejamento(container, { local, ...acoes }) {
     const avaliacao = new Map(tetos.map((teto) => [teto.categoria, teto]));
     return `
       <section class="cartao plano">
-        <h3>${t('tetos.titulo')}</h3>
         <p class="plano__detalhe">${t('tetos.explicacao', { mes: local.mesEAno(mes) })}</p>
         <form data-formulario="tetos" class="plano__formulario" novalidate>
           ${gruposDeCategorias().filter(({ categorias }) => categorias.length > 0).map(({ grupo, categorias }) => `
@@ -315,7 +317,7 @@ export function criarTelaPlanejamento(container, { local, ...acoes }) {
       </section>`;
   }
 
-  function secaoDoCompromisso({ totalCentavos, proximoMesCentavos, percentualDaRenda }) {
+  function secaoDoCompromisso({ compromissoFuturo: { totalCentavos, proximoMesCentavos, percentualDaRenda } }) {
     const { t, formatarMoeda } = local;
     return `
       <section class="cartao plano">
@@ -327,11 +329,10 @@ export function criarTelaPlanejamento(container, { local, ...acoes }) {
       </section>`;
   }
 
-  function secaoDosObjetivos(objetivos) {
+  function secaoDosObjetivos({ objetivos }) {
     const { t, formatarMoeda } = local;
     return `
       <section class="cartao plano">
-        <h3>${t('objetivos.titulo')}</h3>
         <p class="plano__detalhe">${t('objetivos.explicacao')}</p>
         <ul class="lista-plano">
           ${objetivos.length === 0 ? `<li class="lista-vazia">${t('objetivos.nenhum')}</li>` : ''}
@@ -389,11 +390,10 @@ export function criarTelaPlanejamento(container, { local, ...acoes }) {
     return t('objetivos.porMes', { valor: formatarMoeda(plano.porMesCentavos), n: plano.mesesRestantes });
   }
 
-  function secaoDasDividas(resumo) {
+  function secaoDasDividas({ dividas: resumo }) {
     const { t, formatarMoeda } = local;
     return `
       <section class="cartao plano">
-        <h3>${t('dividas.titulo')}</h3>
         <p class="plano__detalhe">${t('dividas.explicacao')}</p>
         ${resumo.ordemParaPagar.length === 0 ? `<p class="lista-vazia">${t('dividas.nenhuma')}</p>` : `
         <div class="dividas__totais">

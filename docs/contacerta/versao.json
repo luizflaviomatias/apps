@@ -1,9 +1,9 @@
 {
   "formato": 1,
   "app": "contacerta",
-  "versao": "3.21.0",
-  "publicadaEm": "2026-12-23T12:44:08Z",
-  "fonteSha256": "518001ff4afa77a2c04f6dc83639b84745aa1a44242245562425a1388e2bc6a8",
+  "versao": "3.22.0",
+  "publicadaEm": "2026-12-23T12:53:11Z",
+  "fonteSha256": "14e321723591aba726ec626328ba6943090ba0ea785ec23b62992ab21769415d",
   "android": {
     "versao": "3.21.0",
     "codigo": 32100,
@@ -13,9 +13,9 @@
     "tamanho": 19943632
   },
   "web": {
-    "sha256": "5f008a2519f30f2cd562b6bb317fe2d920372f36f54d2fcc6b15d5d8a6ae5dd2",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.21.0/LivreSim-web-3.21.0.zip",
-    "tamanho": 463868
+    "sha256": "942ac4c4ba085b58f082d6e749df041d0f778bf7f50a7f9253de731b4c78013c",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.22.0/LivreSim-web-3.22.0.zip",
+    "tamanho": 464551
   },
   "ios": {
     "tipo": "pwa",

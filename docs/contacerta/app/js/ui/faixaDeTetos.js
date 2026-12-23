@@ -4,11 +4,11 @@ import { nomeDaCategoria } from './nomesDasCategorias.js';
 
 /**
  * Faixa na tela do mês com as categorias que chegaram a 80% do teto ou passaram dele.
- * "Ver planejamento" avisa `aoVerPlanejamento`. Sem categorias em alerta, a faixa some.
+ * "Ver tetos" avisa `aoVerTetos`. Sem categorias em alerta, a faixa some.
  */
-export function criarFaixaDeTetos(elemento, { local, aoVerPlanejamento }) {
+export function criarFaixaDeTetos(elemento, { local, aoVerTetos }) {
   elemento.addEventListener('click', (evento) => {
-    if (evento.target.closest('button[data-acao="ver-planejamento"]')) aoVerPlanejamento();
+    if (evento.target.closest('button[data-acao="ver-tetos"]')) aoVerTetos();
   });
 
   /** @param {ReturnType<typeof import('../dominio/planejamento.js').tetosEmAlerta>} alertas */
@@ -22,7 +22,7 @@ export function criarFaixaDeTetos(elemento, { local, aoVerPlanejamento }) {
         categoria: `<strong>${escaparHtml(nomeDaCategoria(local, categoria))}</strong>`, n: percentual, gasto: formatarMoeda(gastoCentavos), teto: formatarMoeda(tetoCentavos),
       })}</p>`).join('')}
       <div class="faixa-vencimentos__acoes">
-        <button type="button" class="faixa-vencimentos__ver" data-acao="ver-planejamento">${t('teto.verPlanejamento')}</button>
+        <button type="button" class="faixa-vencimentos__ver" data-acao="ver-tetos">${t('teto.verTetos')}</button>
       </div>`;
   }
 
