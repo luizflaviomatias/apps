@@ -436,6 +436,26 @@ button:disabled { cursor: default; }
 .saldo-por-fonte__topo span { min-width: 0; overflow-wrap: anywhere; }
 .saldo-por-fonte__lista small { color: var(--texto-suave); font-size: .85rem; }
 
+.aba-quinzena[data-visao] { min-height: var(--toque); justify-content: center; }
+/* Relatório por fonte: barras na mesma escala em todos os cartões */
+.por-fonte__topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.por-fonte__topo h3 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.por-fonte__saldo { flex: none; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.por-fonte__saldo small { font-size: .82rem; color: var(--texto-suave); }
+.por-fonte__barras { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.por-fonte__linha { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.por-fonte__linha--recebido { --cor-da-barra: var(--receita); }
+.por-fonte__linha--gasto { --cor-da-barra: var(--despesa); }
+.por-fonte__linha--guardado { --cor-da-barra: var(--grafico-basico); }
+.por-fonte__barra { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: var(--campo); overflow: hidden; }
+.por-fonte__barra span { display: block; height: 100%; border-radius: inherit; background: var(--cor-da-barra); }
+.por-fonte__acumulado { margin: 12px 0 0; font-size: .9rem; color: var(--texto-suave); }
+.por-fonte__acumulado strong:not(.valor--negativo) { color: var(--texto); }
+.por-fonte__detalhes { margin-top: 6px; }
+.por-fonte__detalhes summary { display: list-item; padding: 12px 0; cursor: pointer; color: var(--marca-texto); font-weight: 600; }
+.por-fonte__detalhes h4 { margin: 10px 0 4px; font-size: .9rem; }
+.por-fonte__convite { margin: 0 0 12px; }
+
 /* Painel anual */
 .big-numbers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
 .numero-grande {

@@ -13,6 +13,7 @@ export const CAMINHO_DAS_TELAS = Object.freeze({
   fontes: ['menu.planejar', 'fontes.titulo'],
   contas: ['menu.relatorios', 'menu.contas'],
   comparacao: ['menu.relatorios', 'menu.comparacao'],
+  'por-fonte': ['menu.relatorios', 'menu.porFonte'],
   grafico: ['menu.relatorios', 'menu.grafico'],
   evolucao: ['menu.relatorios', 'menu.evolucao'],
   anual: ['menu.relatorios', 'menu.anual'],

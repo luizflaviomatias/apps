@@ -1,5 +1,5 @@
 // Adaptador do plugin AvisoDeVersao (do próprio app, no Android): o resto do app fala só com estas funções.
-// Com o app fechado, o Android lê o anúncio uma vez por dia e avisa quando há novidade (ver VerificadorDeVersao.java).
+// Com o app fechado, o Android lê o anúncio a cada poucas horas e avisa quando há novidade (ver VerificadorDeVersao.java).
 
 /** Fica no texto entregue ao Android, que troca pela versão encontrada. */
 const LUGAR_DA_VERSAO = '{versao}';

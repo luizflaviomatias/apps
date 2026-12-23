@@ -123,6 +123,10 @@
       <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
       <div id="painel-comparacao"></div>
     </section>
+    <section id="tela-por-fonte" data-tela-conteudo="por-fonte" aria-label="Recebimentos e gastos por fonte" data-i18n-aria="menu.porFonte" hidden>
+      <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
+      <div id="painel-por-fonte"></div>
+    </section>
     <section id="tela-grafico" data-tela-conteudo="grafico" aria-label="Gráfico de gastos" data-i18n-aria="menu.grafico" hidden>
       <button class="botao-voltar" type="button" data-tela="mes"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="voltar.mes">Voltar para o mês</span></button>
       <div id="painel-grafico"></div>
@@ -208,6 +212,12 @@
           <button type="button" class="menu-lateral__opcao" data-tela="comparacao">
             <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/></svg>
             <span><strong data-i18n="menu.comparacao">Este mês × anterior</strong><small data-i18n="menu.comparacao.descricao">O que subiu e o que baixou</small></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="menu-lateral__opcao" data-tela="por-fonte">
+            <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h15M4 12h9M4 18h12"/><path d="M4 3v18"/></svg>
+            <span><strong data-i18n="menu.porFonte">Recebimentos e gastos por fonte</strong><small data-i18n="menu.porFonte.descricao">O que entrou, saiu e sobrou em cada fonte</small></span>
           </button>
         </li>
         <li>

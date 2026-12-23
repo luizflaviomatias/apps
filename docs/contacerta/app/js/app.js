@@ -47,7 +47,7 @@ import {
   avaliarTetos, compararCom503020, compromissoDasParcelas, custoMensalDoBasico, planoDoObjetivo, resumirDividas,
   situacaoDaReserva, tetosEmAlerta,
 } from './dominio/planejamento.js';
-import { sobraAnteriorPorFonte, totalizarPorFonte } from './dominio/saldoPorFonte.js';
+import { detalharPorFonte, sobraAnteriorPorFonte, totalizarPorFonte } from './dominio/saldoPorFonte.js';
 import { SITUACAO_DA_TAREFA, organizarTarefas } from './dominio/tarefas.js';
 import { aplicarTextosNaPagina, criarLocalizacao } from './i18n/localizacao.js';
 import { criarBuscaDeLicenca, criarLicenciamento } from './licenciamento.js';
@@ -84,6 +84,7 @@ import { criarPainelComparacao } from './ui/painelComparacao.js';
 import { criarPainelContasAPagar } from './ui/painelContasAPagar.js';
 import { criarPainelEvolucao } from './ui/painelEvolucao.js';
 import { criarPainelGraficoDeGastos } from './ui/painelGraficoDeGastos.js';
+import { VISAO, criarPainelPorFonte } from './ui/painelPorFonte.js';
 import { criarPainelTarefas } from './ui/painelTarefas.js';
 import { criarRastro } from './ui/rastro.js';
 import { criarSeletorDeIdioma } from './ui/seletorDeIdioma.js';
@@ -178,6 +179,8 @@ const estado = {
   periodo: periodoDoDia(modoDeControle(), hojeNaAbertura.dia),
   anoDoPainel: hojeNaAbertura.ano,
   anoComparado: ANO_ANTERIOR,
+  /** O relatório por fonte mostra o mês aberto ou o ano dele. */
+  visaoPorFonte: VISAO.MES,
   /** Lista mostrada na tela Tarefas; volta às abertas a cada abertura do app. */
   situacaoDasTarefas: SITUACAO_DA_TAREFA.ABERTAS,
   /** Data (ISO) do backup guardado no aparelho, lida ao abrir a tela Backup. */
@@ -357,6 +360,12 @@ const painelContas = criarPainelContasAPagar(elemento('painel-contas'), {
 const painelComparacao = criarPainelComparacao(elemento('painel-comparacao'), {
   local, aoTrocarMes: proteger(deslocarMesAberto),
 });
+const painelPorFonte = criarPainelPorFonte(elemento('painel-por-fonte'), {
+  local,
+  aoTrocarPeriodo: proteger(deslocarPeriodoPorFonte),
+  aoTrocarVisao: (visao) => { estado.visaoPorFonte = visao; navegacao.renderizarTelaAtual(); },
+  aoCadastrarFontes: () => navegacao.abrirTela('fontes'),
+});
 const painelGrafico = criarPainelGraficoDeGastos(elemento('painel-grafico'), {
   local, aoTrocarMes: proteger(deslocarMesAberto),
 });
@@ -406,6 +415,7 @@ const navegacao = criarNavegacao({
     categorias: { renderizar: () => telaCategorias.renderizar({ grupos: descreverCadastro(local) }) },
     fontes: { renderizar: () => telaFontes.renderizar({ fontes: acoesDasFontes.fontes() }) },
     comparacao: { renderizar: proteger(renderizarComparacao) },
+    'por-fonte': { renderizar: proteger(renderizarPorFonte) },
     grafico: { renderizar: proteger(renderizarGrafico) },
     evolucao: { renderizar: proteger(renderizarEvolucao), aoAbrir: abrirPainelNoAnoAberto },
     anual: { renderizar: proteger(renderizarPainelAnual), aoAbrir: abrirPainelNoAnoAberto },
@@ -548,6 +558,15 @@ function renderizarComparacao() {
   const mesAnterior = deslocarMes(mes, -1);
   const comparacao = compararMeses(acoes.lancamentosDoMes(), repositorio.obterMes(mesAnterior.ano, mesAnterior.mes));
   painelComparacao.renderizar({ mes, mesAnterior, comparacao });
+}
+
+function renderizarPorFonte() {
+  const { ano, mes, visaoPorFonte: visao } = estado;
+  const mesesDoAno = repositorio.obterAno(ano);
+  const lancamentos = visao === VISAO.ANO ? mesesDoAno.flat() : mesesDoAno[mes];
+  painelPorFonte.renderizar({
+    visao, ano, mes, totais: totalizar(lancamentos), fontes: detalharPorFonte(lancamentos), sobraAnterior: sobraAnteriorPorFonte(mesesDoAno, mes),
+  });
 }
 
 function renderizarGrafico() {
@@ -700,6 +719,11 @@ function deslocarMesAberto(deslocamento) {
   mudarMes(deslocarMes(estado, deslocamento));
 }
 
+function deslocarPeriodoPorFonte(deslocamento) {
+  if (estado.visaoPorFonte === VISAO.ANO) return mudarMes({ ano: estado.ano + deslocamento });
+  deslocarMesAberto(deslocamento);
+}
+
 // ── Preferências ────────────────────────────────────────────────────────────
 /** Avisos e bloqueio precisam de permissão ou da trava do aparelho; o resto muda direto. */
 function escolherNoMenu(nome, valor) {
@@ -724,7 +748,7 @@ async function ligarAvisos(...nomes) {
   for (const nome of nomes) alterarPreferencia(nome, permitido ? AVISOS.LIGADOS : AVISOS.DESLIGADOS);
 }
 
-/** Com o app fechado, o Android procura versão nova uma vez por dia e avisa quando há novidade. */
+/** Com o app fechado, o Android procura versão nova a cada poucas horas e avisa quando há novidade. */
 function configurarAvisoDeVersao() {
   avisoDeVersao?.configurar(preferencias.obter().avisosDeVersao === AVISOS.LIGADOS)
     .catch((erro) => console.warn('Aviso de versão nova não configurado.', erro));

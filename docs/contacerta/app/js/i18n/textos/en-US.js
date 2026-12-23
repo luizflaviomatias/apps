@@ -565,4 +565,16 @@ export default {
   'fontes.saldoPorFonte': 'Balance by source',
   'fontes.detalheDoSaldo': 'Received {recebido} · Spent {gasto} · Saved {guardado}',
   'fontes.comMesesAnteriores': 'Including previous months:',
+
+  // Relatório por fonte (3.24.0)
+  'menu.porFonte': 'Income and expenses by source',
+  'menu.porFonte.descricao': 'What came in, went out and is left in each source',
+  'porFonte.periodo': 'Period',
+  'porFonte.mes': 'Month',
+  'porFonte.ano': 'Year',
+  'porFonte.todas': 'All sources',
+  'porFonte.soSalario': 'For now, everything counts as salary. Add other sources to see the balance of each one.',
+  'porFonte.cadastrar': 'Add sources',
+  'porFonte.semMovimento': 'No amounts in this period.',
+  'porFonte.verLancamentos': 'See what came in and went out',
 };

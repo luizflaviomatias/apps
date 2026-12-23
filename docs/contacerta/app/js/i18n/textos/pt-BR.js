@@ -565,4 +565,16 @@ export default {
   'fontes.saldoPorFonte': 'Saldo por fonte',
   'fontes.detalheDoSaldo': 'Recebido {recebido} · Gasto {gasto} · Guardado {guardado}',
   'fontes.comMesesAnteriores': 'Com os meses anteriores:',
+
+  // Relatório por fonte (3.24.0)
+  'menu.porFonte': 'Recebimentos e gastos por fonte',
+  'menu.porFonte.descricao': 'O que entrou, saiu e sobrou em cada fonte',
+  'porFonte.periodo': 'Período',
+  'porFonte.mes': 'Mês',
+  'porFonte.ano': 'Ano',
+  'porFonte.todas': 'Todas as fontes',
+  'porFonte.soSalario': 'Por enquanto, tudo conta no salário. Cadastre outras fontes para ver o saldo de cada uma.',
+  'porFonte.cadastrar': 'Cadastrar fontes',
+  'porFonte.semMovimento': 'Nenhum valor neste período.',
+  'porFonte.verLancamentos': 'Ver o que entrou e saiu',
 };

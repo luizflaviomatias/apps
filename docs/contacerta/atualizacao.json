@@ -1,7 +1,7 @@
 {
-  "versao": "3.23.0",
-  "pacote": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.23.0/LivreSim-web-3.23.0.zip",
-  "sha256": "cbb917233fbedd4d4265b351c9d14e0521e573227fbb220f18d055d269310a85",
+  "versao": "3.24.0",
+  "pacote": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.24.0/LivreSim-web-3.24.0.zip",
+  "sha256": "d45e424c84bc2740bba7b74b8eb84ee62f459dadee0d62e5cda4d7428d641419",
   "versaoMinimaDoApk": "3.17.0",
-  "apk": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.21.0-apk/LivreSim-3.21.0.apk"
+  "apk": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.24.0-apk/LivreSim-3.24.0.apk"
 }
