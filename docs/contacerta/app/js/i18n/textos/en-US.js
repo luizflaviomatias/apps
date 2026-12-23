@@ -531,4 +531,9 @@ export default {
   'planos.erroDia.segunda': 'For the 2nd half, enter a day from 16 to 31.',
   'planos.todoMes.nasDuas': 'Added to every month on days {dia} and {segundoDia}, half on each, starting {mes}.',
   'planos.umaVez.nasDuas': 'Added once: half on day {dia} and half on day {segundoDia} of {mes}.',
+  'preferencias.avisosDeVersao': 'New version alerts',
+  'preferencias.avisosDeVersao.explicacao': 'Your phone lets you know when LivreSim has something new, even with the app closed. Small fixes come in without an alert.',
+  'avisoDeVersao.titulo': 'LivreSim {versao} is here',
+  'avisoDeVersao.texto': 'Tap to open the app and get what’s new.',
+  'avisoDeVersao.canal': 'New app versions',
 };

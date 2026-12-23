@@ -50,6 +50,7 @@ import { criarBuscaDeLicenca, criarLicenciamento } from './licenciamento.js';
 import { criarNavegacao } from './navegacao.js';
 import { criarArquivosDeBackup, obterPluginsDoBackup } from './plataforma/arquivosDeBackup.js';
 import { criarAtualizacaoNativa, obterPluginDeAtualizacao } from './plataforma/atualizacaoNativa.js';
+import { criarAvisoDeVersaoNativo, obterPluginDoAvisoDeVersao } from './plataforma/avisoDeVersaoNativo.js';
 import { criarBloqueioNativo, obterPluginsDoBloqueio } from './plataforma/bloqueioNativo.js';
 import {
   criarBuscasNativas, criarLeitorDeCupom, criarSeletorDeFoto, obterPluginsDoCupom,
@@ -141,6 +142,10 @@ const notificacoes = pluginDeNotificacoes && criarNotificacoesNativas(pluginDeNo
 const agendador = notificacoes
   ? criarAgendadorDeAvisos({ notificacoes, obterMesSalvo: repositorio.obterMesSalvo, agora: relogio.agora, preferencias, local })
   : criarAgendadorSemNotificacoes();
+const pluginDoAvisoDeVersao = obterPluginDoAvisoDeVersao();
+const avisoDeVersao = pluginDoAvisoDeVersao && criarAvisoDeVersaoNativo(pluginDoAvisoDeVersao, {
+  endereco: ENDERECO_DO_ANUNCIO_DE_ATUALIZACAO, versaoEmUso: VERSAO_DO_APP, local,
+});
 
 /** Na Evolução, até a pessoa escolher outro, o ano comparado é o imediatamente anterior ao que está na tela. */
 const ANO_ANTERIOR = 'ano-anterior';
@@ -296,7 +301,7 @@ const faixaDeTetos = criarFaixaDeTetos(elemento('faixa-tetos'), {
 });
 const conviteDeAvisos = criarConviteDeAvisos(elemento('convite-avisos'), {
   local,
-  aoLigar: () => { conviteDeAvisos.esconder(); ligarAvisos(); },
+  aoLigar: () => { conviteDeAvisos.esconder(); ligarAvisos('avisos', 'avisosDeVersao'); },
   aoRecusar: () => { conviteDeAvisos.esconder(); alterarPreferencia('avisos', AVISOS.DESLIGADOS); },
 });
 const seletorDeMes = criarSeletorDeMes(elemento('seletor-mes'), {
@@ -639,7 +644,8 @@ function deslocarMesAberto(deslocamento) {
 // ── Preferências ────────────────────────────────────────────────────────────
 /** Avisos e bloqueio precisam de permissão ou da trava do aparelho; o resto muda direto. */
 function escolherNoMenu(nome, valor) {
-  if (nome === 'avisos' && valor === AVISOS.LIGADOS) return ligarAvisos();
+  const ehAviso = nome === 'avisos' || nome === 'avisosDeVersao';
+  if (ehAviso && valor === AVISOS.LIGADOS) return ligarAvisos(nome);
   if (nome === 'bloqueio') return bloqueioDoApp?.mudarOpcao(valor);
   alterarPreferencia(nome, valor);
 }
@@ -649,13 +655,20 @@ function alterarPreferencia(nome, valor) {
   if (nome === 'modo') estado.periodo = periodoDoDia(valor, relogio.hoje().dia);
   navegacao.renderizarTelaAtual();
   reagendarAvisos();
+  configurarAvisoDeVersao();
 }
 
 /** Liga os avisos só com a permissão de notificação do celular; sem ela, explica onde permitir. */
-async function ligarAvisos() {
+async function ligarAvisos(...nomes) {
   const permitido = (await notificacoes.temPermissao()) || (await notificacoes.pedirPermissao());
   if (!permitido) aviso.mostrar(local.t('notificacao.semPermissao'));
-  alterarPreferencia('avisos', permitido ? AVISOS.LIGADOS : AVISOS.DESLIGADOS);
+  for (const nome of nomes) alterarPreferencia(nome, permitido ? AVISOS.LIGADOS : AVISOS.DESLIGADOS);
+}
+
+/** Com o app fechado, o Android procura versão nova uma vez por dia e avisa quando há novidade. */
+function configurarAvisoDeVersao() {
+  avisoDeVersao?.configurar(preferencias.obter().avisosDeVersao === AVISOS.LIGADOS)
+    .catch((erro) => console.warn('Aviso de versão nova não configurado.', erro));
 }
 
 function reagendarAvisos() {
@@ -665,11 +678,13 @@ function reagendarAvisos() {
 function prepararAvisosNoCelular() {
   if (!notificacoes) return;
   elemento('preferencia-avisos').hidden = false;
+  elemento('preferencia-avisos-de-versao').hidden = !avisoDeVersao;
   const horarios = elemento('horario-dos-avisos');
   horarios.addEventListener('change', () => alterarPreferencia('horarioDosAvisos', horarios.value));
   notificacoes.prepararCanal(local.t('notificacao.canal'));
   notificacoes.aoTocar(proteger(abrirContasDe));
   reagendarAvisos();
+  configurarAvisoDeVersao();
 }
 
 /** Tema, idioma, moeda, modo e valores à vista valem para a página inteira: textos fixos, topo, menu e tela aberta. */
@@ -822,18 +837,23 @@ async function avisarDoNomeNovo() {
   avisoDoNomeNovo.marcarComoVisto();
 }
 
-/** No app instalado: baixa pacotes novos sozinho ou avisa quando é preciso instalar um APK novo. */
+/** No app instalado, ao abrir e ao voltar: baixa pacotes novos sozinho ou avisa quando é preciso instalar um APK novo. */
 function verificarAtualizacao() {
   const plugin = obterPluginDeAtualizacao();
   if (!plugin) return;
   const faixa = criarFaixaDeAtualizacao(elemento('faixa-atualizacao'), { local });
-  criarAtualizador({
+  const atualizador = criarAtualizador({
     plataforma: criarAtualizacaoNativa(plugin),
     buscarAnuncio: criarBuscaDeAnuncio(ENDERECO_DO_ANUNCIO_DE_ATUALIZACAO),
     versaoEmUso: VERSAO_DO_APP,
     aoPacotePronto: faixa.mostrarPacotePronto,
     aoApkDisponivel: faixa.mostrarApkDisponivel,
-  }).verificar().catch((erro) => console.warn('Atualização não verificada; tenta de novo na próxima abertura.', erro));
+  });
+  const registrarFalha = (erro) => console.warn('Atualização não verificada; tenta de novo quando a pessoa voltar ao app.', erro);
+  atualizador.verificar().catch(registrarFalha);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') atualizador.verificarAoVoltar().catch(registrarFalha);
+  });
 }
 
 /** Mostra a versão no rodapé da tela principal e no menu. */

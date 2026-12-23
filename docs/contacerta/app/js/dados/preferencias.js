@@ -7,7 +7,7 @@ export const IDIOMA = Object.freeze({ PORTUGUES: 'pt-BR', ESPANHOL: 'es-ES', ING
 export const MOEDA = Object.freeze({ REAL: 'BRL', EURO: 'EUR', DOLAR: 'USD' });
 /** Valores em dinheiro na tela: à vista ou escondidos (para abrir o app perto de outras pessoas). */
 export const VALORES = Object.freeze({ VISIVEIS: 'visiveis', OCULTOS: 'ocultos' });
-/** Avisos de vencimento no celular. Sem valor = a pessoa ainda não respondeu ao convite. */
+/** Avisos no celular: de vencimento (sem valor = a pessoa ainda não respondeu ao convite) e de versão nova do app. */
 export const AVISOS = Object.freeze({ LIGADOS: 'ligados', DESLIGADOS: 'desligados' });
 export const HORARIOS_DOS_AVISOS = Object.freeze(['07:00', '08:00', '09:00', '10:00', '12:00', '18:00', '20:00']);
 const HORARIO_PADRAO_DOS_AVISOS = '09:00';
@@ -66,6 +66,7 @@ export function criarPreferencias({ armazenamento, idiomasDoAparelho, jaUsavaOAp
       valores: VALORES.VISIVEIS,
       avisos: undefined,
       horarioDosAvisos: HORARIO_PADRAO_DOS_AVISOS,
+      avisosDeVersao: AVISOS.DESLIGADOS,
       bloqueio: BLOQUEIO.DESLIGADO,
       prazoDoBloqueio: PRAZO_PADRAO_DO_BLOQUEIO,
     };
@@ -84,6 +85,8 @@ export function criarPreferencias({ armazenamento, idiomasDoAparelho, jaUsavaOAp
 
   /** Valores desconhecidos (dados corrompidos ou de outra versão) voltam ao padrão. */
   function completarComPadroes(salvas) {
+    // Quem já aceitava avisos no celular antes desta opção existir começa com ela ligada.
+    const avisosDeVersaoPadrao = salvas.avisos === AVISOS.LIGADOS ? AVISOS.LIGADOS : AVISOS.DESLIGADOS;
     const idioma = valorValido(salvas.idioma, IDIOMA) ?? escolherIdiomaDoAparelho(idiomasDoAparelho);
     return {
       modo: valorValido(salvas.modo, MODO) ?? (jaUsavaOApp ? MODO.QUINZENAL : undefined),
@@ -93,6 +96,7 @@ export function criarPreferencias({ armazenamento, idiomasDoAparelho, jaUsavaOAp
       valores: valorValido(salvas.valores, VALORES) ?? VALORES.VISIVEIS,
       avisos: valorValido(salvas.avisos, AVISOS),
       horarioDosAvisos: valorValido(salvas.horarioDosAvisos, HORARIOS_DOS_AVISOS) ?? HORARIO_PADRAO_DOS_AVISOS,
+      avisosDeVersao: valorValido(salvas.avisosDeVersao, AVISOS) ?? avisosDeVersaoPadrao,
       bloqueio: valorValido(salvas.bloqueio, BLOQUEIO) ?? BLOQUEIO.DESLIGADO,
       prazoDoBloqueio: valorValido(salvas.prazoDoBloqueio, PRAZOS_DO_BLOQUEIO_EM_MINUTOS) ?? PRAZO_PADRAO_DO_BLOQUEIO,
     };

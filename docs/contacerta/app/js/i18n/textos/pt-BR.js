@@ -531,4 +531,9 @@ export default {
   'planos.erroDia.segunda': 'Na 2ª quinzena, digite um dia de 16 a 31.',
   'planos.todoMes.nasDuas': 'Entra nos meses nos dias {dia} e {segundoDia}, metade em cada, a partir de {mes}.',
   'planos.umaVez.nasDuas': 'Entra uma vez: metade no dia {dia} e metade no dia {segundoDia} de {mes}.',
+  'preferencias.avisosDeVersao': 'Avisos de versão nova',
+  'preferencias.avisosDeVersao.explicacao': 'O celular avisa quando sair uma novidade do LivreSim, mesmo com o app fechado. Pequenas correções entram sem aviso.',
+  'avisoDeVersao.titulo': 'LivreSim {versao} chegou',
+  'avisoDeVersao.texto': 'Toque para abrir o app e receber as novidades.',
+  'avisoDeVersao.canal': 'Versões novas do app',
 };
