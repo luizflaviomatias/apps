@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>LivreSim (antigo ContaCerta): dinheiro em ordem, cabeça livre</title>
-  <meta name="description" content="LivreSim, o antigo ContaCerta: anote o que entra e o que sai, veja as contas do mês e saiba quanto sobra. Funciona sem internet, em português. Android e iPhone.">
+  <meta name="description" content="LivreSim, o antigo ContaCerta: anote o que entra e o que sai, veja as contas do mês e saiba o seu saldo. Funciona sem internet, em português. Android e iPhone.">
   <link rel="canonical" href="https://luizflaviomatias.github.io/apps/livresim/">
   <meta name="theme-color" content="#0f766e">
   <link rel="icon" href="../contacerta/app/icones/icone-192.png" type="image/png">
@@ -217,7 +217,7 @@
     <defs>
       <symbol id="i-anotar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/></g></symbol>
       <symbol id="i-sino" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g></symbol>
-      <symbol id="i-sobra" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></g></symbol>
+      <symbol id="i-saldo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></g></symbol>
       <symbol id="i-quinzena" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 10v11"/></g></symbol>
       <symbol id="i-comparar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></g></symbol>
       <symbol id="i-offline" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M3 3l18 18"/></g></symbol>
@@ -251,7 +251,7 @@
           <img class="logotipo" src="livresim-logotipo-claro.svg" alt="Livre Sim" width="320" height="77">
           <h1>Dinheiro em ordem, cabeça livre.</h1>
           <p class="chamada">
-            Anote o que entra e o que sai, veja as contas do mês e saiba quanto sobra.
+            Anote o que entra e o que sai, veja as contas do mês e saiba o seu saldo.
             Simples, em português e com letra grande.
           </p>
           <div class="acoes">
@@ -302,7 +302,7 @@
           <article class="cartao">
             <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-quinzena"/></svg></span>
             <h3>Recebe em duas vezes</h3>
-            <p>Adiantamento e salário? O mês fica dividido em duas quinzenas, cada uma com quanto sobra.</p>
+            <p>Adiantamento e salário? O mês fica dividido em duas quinzenas, cada uma com o seu saldo.</p>
           </article>
         </div>
       </div>
@@ -315,7 +315,7 @@
         <ol class="passos">
           <li><div><strong>Responda três perguntas</strong><span>Por mês ou por quinzena, quanto entra e quais contas você paga todo mês. Os próximos meses já ficam preenchidos.</span></div></li>
           <li><div><strong>Anote no dia a dia</strong><span>Gastou? Toque no botão amarelo (+). Pagou uma conta? Marque a caixinha e ela fica riscada.</span></div></li>
-          <li><div><strong>Veja quanto sobra</strong><span>O saldo do mês fica no topo da tela, com o que você recebeu, gastou e guardou.</span></div></li>
+          <li><div><strong>Veja o saldo</strong><span>O saldo do mês fica no topo da tela, com o que você recebeu, gastou e guardou.</span></div></li>
         </ol>
       </div>
     </section>
@@ -336,8 +336,8 @@
             <p>Avisa no dia em que cada conta vence.</p>
           </article>
           <article class="cartao">
-            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-sobra"/></svg></span>
-            <h3>Mostra quanto sobra</h3>
+            <span class="icone-grande"><svg class="icone" aria-hidden="true"><use href="#i-saldo"/></svg></span>
+            <h3>Mostra o saldo</h3>
             <p>Você vê na hora quanto ainda tem para o resto do mês.</p>
           </article>
           <article class="cartao">
@@ -369,7 +369,7 @@
             <li><strong>Tipos de gasto</strong>Casa, mercado, transporte, saúde, lazer e outros, para ver para onde foi o dinheiro.</li>
             <li><strong>Gráfico dos gastos</strong>Quanto foi para o básico, para o dia a dia e para guardar ou pagar dívidas.</li>
             <li><strong>Gastos mês a mês</strong>Uma linha com o gasto de cada mês, comparando com outro ano e com a inflação.</li>
-            <li><strong>Resumo do ano</strong>Quanto entrou, quanto saiu, quanto sobrou e quanto foi guardado no ano.</li>
+            <li><strong>Resumo do ano</strong>Quanto entrou, quanto saiu, o saldo e quanto foi guardado no ano.</li>
             <li><strong>Planos</strong>Reserva para imprevistos, limite por tipo de gasto, objetivos e dívidas, com qual pagar primeiro. As parcelas podem entrar sozinhas nos meses.</li>
             <li><strong>Esconder os valores</strong>Toque no olho para abrir o app perto de outras pessoas sem mostrar quanto você tem.</li>
             <li><strong>Trava do celular</strong>O app pode pedir a digital, o rosto ou o PIN do celular para abrir.</li>
@@ -438,7 +438,7 @@
             <h3>Capítulos</h3>
             <ol class="tutorial__capitulos">
               <li><button type="button" data-tempo="6.8"><span class="tutorial__tempo">0:06</span> Comece em três perguntas</button></li>
-              <li><button type="button" data-tempo="28.4"><span class="tutorial__tempo">0:28</span> Veja quanto sobra</button></li>
+              <li><button type="button" data-tempo="28.4"><span class="tutorial__tempo">0:28</span> Veja o saldo</button></li>
               <li><button type="button" data-tempo="37.1"><span class="tutorial__tempo">0:37</span> Anote um gasto</button></li>
               <li><button type="button" data-tempo="53.5"><span class="tutorial__tempo">0:53</span> Pague, corrija e desfaça</button></li>
               <li><button type="button" data-tempo="75.9"><span class="tutorial__tempo">1:15</span> Contas a pagar</button></li>
@@ -450,7 +450,7 @@
               <summary>Ler a transcrição</summary>
               <h4>Comece em três perguntas</h4>
               <p>Instalou, abriu, usou. São 7 dias grátis, sem cartão e sem cadastro. Primeiro, escolha como você controla o dinheiro: por mês ou por quinzena. Depois, diga quanto entra todo mês. E as contas que se repetem: aluguel, internet, mercado. O que você não tem, deixe em branco.</p>
-              <h4>Veja quanto sobra</h4>
+              <h4>Veja o saldo</h4>
               <p>Pronto: o saldo do mês fica no topo, com o que você recebeu, gastou e guardou. Os próximos meses já vêm preenchidos. Use as setas para passar de um mês para o outro.</p>
               <h4>Anote um gasto</h4>
               <p>Gastou? Toque no botão amarelo, em qualquer tela. Diga o que foi, o valor e a categoria. A data de hoje já vem preenchida. Comprou parcelado ou é conta fixa? Isso fica em parcelas, repetição e fonte.</p>

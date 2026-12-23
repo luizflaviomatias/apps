@@ -59,7 +59,7 @@ export async function roteiro(g) {
   for (const [nome, valor] of CONTAS_DO_EXEMPLO) await g.digitar(campoDaPergunta(nome), valor, { depois: 300 });
   await g.tocar(p.locator('.boas-vindas__valores .botao-primario'), { depois: 1200 });
 
-  g.capitulo('Veja quanto sobra');
+  g.capitulo('Veja o saldo');
   await g.legenda('Pronto: o saldo do mês fica no topo, com o que você recebeu, gastou e guardou.');
   await g.pausa(3000);
   await g.legenda('Os próximos meses já vêm preenchidos. Use as setas para passar de um mês para o outro.');
