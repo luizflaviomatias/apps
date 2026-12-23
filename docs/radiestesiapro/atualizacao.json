@@ -1,7 +1,7 @@
 {
-  "versao": "2.3.0",
-  "pacote": "https://github.com/luizflaviomatias/apps/releases/download/radiestesiapro-v2.3.0/RadiestesiaPro-web-2.3.0.zip",
-  "sha256": "dabaa4c882ebad985d7ce00d7f192fb7f79c6389084c4aa7ce27df0fbef460ab",
+  "versao": "2.4.0",
+  "pacote": "https://github.com/luizflaviomatias/apps/releases/download/radiestesiapro-v2.4.0/RadiestesiaPro-web-2.4.0.zip",
+  "sha256": "60ea758a1cae9d7bd5d7a887a599c50234563cd9d3112322e0d6e35854f9b243",
   "versaoMinimaDoApk": "2.3.0",
-  "apk": "https://github.com/luizflaviomatias/apps/releases/download/radiestesiapro-v2.3.0-apk/RadiestesiaPro-2.3.0.apk"
+  "apk": "https://github.com/luizflaviomatias/apps/releases/download/radiestesiapro-v2.4.0-apk/RadiestesiaPro-2.4.0.apk"
 }
