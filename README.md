@@ -5,6 +5,9 @@ Página pública dos apps **Dá o Papo**, **ContaCerta** e **RadiestesiaPro**: h
 O RadiestesiaPro tem a landing num repositório público próprio (`radiestesiapro`); aqui ficam os
 downloads, o `versao.json` que ela lê e o anúncio de atualização do app.
 
+O **KimePro** também tem o site num repositório próprio (`kimepro-site`), com os downloads e o `versao.json` dele: aqui fica
+só o cartão na página inicial, e `docs/kimepro/` leva para lá.
+
 O código dos apps fica em repositórios próprios. Este repositório só tem as landing pages e o
 **motor** que traz as versões novas de lá e publica aqui, para o público baixar.
 
