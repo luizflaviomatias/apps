@@ -1,5 +1,5 @@
 // Relatório "contas a pagar": os gastos de um mês, com a situação de cada um em relação a hoje.
-import { TIPO, ehMesPosterior } from './orcamento.js';
+import { TIPO, TIPO_DE_PLANO, ehMesPosterior } from './orcamento.js';
 
 export const SITUACAO = Object.freeze({
   ATRASADA: 'atrasada',
@@ -50,6 +50,10 @@ function ehContaComValor(lancamento) {
   return lancamento.tipo === TIPO.DESPESA && lancamento.valorCentavos > 0;
 }
 
+function ehDinheiroAGuardar({ plano }) {
+  return plano?.tipo === TIPO_DE_PLANO.OBJETIVO || plano?.tipo === TIPO_DE_PLANO.RESERVA;
+}
+
 function somarValores(contas) {
   return contas.reduce((soma, conta) => soma + conta.valorCentavos, 0);
 }
@@ -67,6 +71,7 @@ export function vencimentosDoDia(lancamentosDoMes, dia) {
  * Contas não pagas de meses anteriores, para aparecerem no mês de hoje e no aviso.
  * Só entram os meses em que a pessoa já marcou alguma conta como paga: quem não usa a marca de pago
  * não recebe uma lista de "atrasadas" que nunca foram atrasadas de verdade.
+ * O que não foi guardado para um objetivo ou para a reserva não vira atraso: volta para os próximos meses.
  * @param {Array<{ ano: number, mes: number, lancamentos: object[] }>} mesesAnteriores do mais antigo ao mais recente
  * @returns {{ contas: Array<object & { ano: number, mes: number }>, totalCentavos: number }}
  */
@@ -74,7 +79,7 @@ export function contasAtrasadasDeMesesAnteriores(mesesAnteriores) {
   const contas = mesesAnteriores
     .filter(({ lancamentos }) => lancamentos.some((lancamento) => ehContaComValor(lancamento) && lancamento.pago))
     .flatMap(({ ano, mes, lancamentos }) => lancamentos
-      .filter((lancamento) => ehContaComValor(lancamento) && !lancamento.pago)
+      .filter((lancamento) => ehContaComValor(lancamento) && !lancamento.pago && !ehDinheiroAGuardar(lancamento))
       .sort((a, b) => a.dia - b.dia)
       .map((conta) => ({ ...conta, ano, mes, situacao: SITUACAO.ATRASADA })));
   return { contas, totalCentavos: somarValores(contas) };

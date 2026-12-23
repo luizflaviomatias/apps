@@ -1,5 +1,5 @@
 // Regras do orçamento, por mês ou por quinzena. Funções puras: recebem dados, devolvem dados novos.
-import { CATEGORIA, ehIdDeCategoria } from './categorias.js';
+import { CATEGORIAS_DE_DINHEIRO_GUARDADO, ehIdDeCategoria } from './categorias.js';
 
 export const TIPO = Object.freeze({ RECEITA: 'receita', DESPESA: 'despesa' });
 export const QUINZENA = Object.freeze({ PRIMEIRA: 'primeira', SEGUNDA: 'segunda' });
@@ -7,6 +7,8 @@ export const QUINZENA = Object.freeze({ PRIMEIRA: 'primeira', SEGUNDA: 'segunda'
 export const MODO = Object.freeze({ MENSAL: 'mensal', QUINZENAL: 'quinzenal' });
 /** Parte do mês mostrada na tela: o mês inteiro (modo mensal) ou uma das quinzenas (modo quinzenal). */
 export const PERIODO = Object.freeze({ MES_INTEIRO: 'mes', ...QUINZENA });
+/** De onde vem um lançamento do planejamento. */
+export const TIPO_DE_PLANO = Object.freeze({ DIVIDA: 'divida', OBJETIVO: 'objetivo', RESERVA: 'reserva' });
 export const MESES_NO_ANO = 12;
 
 const ULTIMO_DIA_DA_PRIMEIRA_QUINZENA = 15;
@@ -68,6 +70,11 @@ export function deslocarMes(referencia, deslocamento) {
   return { ano: primeiroDia.getFullYear(), mes: primeiroDia.getMonth() };
 }
 
+/** 2027-03 (mês de 0 a 11 → 01 a 12): identifica o mês e ordena como as datas. */
+export function chaveDoMes({ ano, mes }) {
+  return `${ano}-${String(mes + 1).padStart(2, '0')}`;
+}
+
 /** Os `quantidade` meses depois de `referencia`. */
 export function mesesSeguintes(referencia, quantidade) {
   return Array.from({ length: quantidade }, (_, indice) => deslocarMes(referencia, indice + 1));
@@ -81,11 +88,11 @@ export function ehMesPosterior(mes, referencia) {
  * Cópias (com ids novos) dos lançamentos de `origem` para `destino`, que precisa ser um mês seguinte.
  * Dias que não existem no destino (ex.: 30 em fevereiro) vão para o último dia do mês.
  * As cópias chegam como não pagas (o pagamento de um mês não quita o do outro) e sem a chave do cupom.
- * Parcelas de compras parceladas não são copiadas: cada mês já tem a sua (ver `mesclarCopiaNoDestino`).
+ * Parcelas e lançamentos do planejamento não são copiados: cada mês já tem o seu (ver `mesclarCopiaNoDestino`).
  */
 export function copiarLancamentosParaMes(lancamentos, { origem, destino, gerarId }) {
   if (!ehMesPosterior(destino, origem)) throw new ErroCopiaParaMesAnterior(origem, destino);
-  return lancamentos.filter((lancamento) => lancamento.parcela === undefined).map((lancamento) => criarLancamento({
+  return lancamentos.filter((lancamento) => !temLugarProprioNoMes(lancamento)).map((lancamento) => criarLancamento({
     ...lancamento,
     chaveDoCupom: undefined,
     id: gerarId(),
@@ -94,9 +101,14 @@ export function copiarLancamentosParaMes(lancamentos, { origem, destino, gerarId
   }));
 }
 
-/** O mês de destino depois da cópia: as parcelas que ele já tinha continuam; o resto é trocado pela cópia. */
+/** Parcela ou lançamento do planejamento: quem o pôs no mês já cuidou dos outros meses. */
+function temLugarProprioNoMes({ parcela, plano }) {
+  return parcela !== undefined || plano !== undefined;
+}
+
+/** O mês de destino depois da cópia: as parcelas e os planos que ele já tinha continuam; o resto é trocado pela cópia. */
 export function mesclarCopiaNoDestino(lancamentosDoDestino, copias) {
-  return [...lancamentosDoDestino.filter((lancamento) => lancamento.parcela !== undefined), ...copias];
+  return [...lancamentosDoDestino.filter(temLugarProprioNoMes), ...copias];
 }
 
 /**
@@ -147,10 +159,13 @@ export function repetirNosMesesSeguintes(lancamento, { mesDeOrigem, meses, lanca
  * `parcela` ({ grupo, numero, total }) marca uma parcela de compra parcelada, espalhada pelos meses.
  * `recorrencia` (um id) liga as cópias de uma conta fixa que se repete todo mês.
  * `chaveDoCupom` (a chave de acesso de 44 posições) marca o gasto lançado pela leitura de um cupom fiscal.
+ * `plano` ({ tipo, id }) liga o gasto à dívida, ao objetivo ou à reserva que o pôs no mês; `parte` (1 ou 2) diz qual
+ * metade ele é, quando o plano se divide entre as quinzenas; `ajustado` diz que a pessoa
+ * o mudou à mão e `abatidoCentavos`, quanto o pagamento mexeu no plano.
  * Todos são opcionais: dados salvos antes deles chegam sem eles e continuam valendo.
  */
 export function criarLancamento({
-  id, descricao, tipo, valorCentavos, dia, pago = false, categoria, parcela, recorrencia, chaveDoCupom,
+  id, descricao, tipo, valorCentavos, dia, pago = false, categoria, parcela, recorrencia, chaveDoCupom, plano,
 }) {
   const descricaoLimpa = String(descricao ?? '').trim();
   if (!id) throw new ErroLancamentoInvalido('id ausente');
@@ -170,13 +185,15 @@ export function criarLancamento({
     throw new ErroLancamentoInvalido(`recorrência ${recorrencia}`);
   }
   if (chaveDoCupom !== undefined && !ehChaveDoCupom(chaveDoCupom)) throw new ErroLancamentoInvalido(`chave do cupom ${chaveDoCupom}`);
+  if (plano !== undefined && !ehPlanoValido(plano)) throw new ErroLancamentoInvalido(`plano ${JSON.stringify(plano)}`);
   const categoriaDoGasto = tipo === TIPO.DESPESA && categoria !== undefined ? { categoria } : {};
   const daParcela = tipo === TIPO.DESPESA && parcela !== undefined
     ? { parcela: Object.freeze({ grupo: parcela.grupo, numero: parcela.numero, total: parcela.total }) } : {};
   const daRecorrencia = recorrencia !== undefined ? { recorrencia } : {};
   const doCupom = tipo === TIPO.DESPESA && chaveDoCupom !== undefined ? { chaveDoCupom } : {};
+  const doPlano = tipo === TIPO.DESPESA && plano !== undefined ? { plano: copiarPlano(plano) } : {};
   return Object.freeze({
-    id, descricao: descricaoLimpa, tipo, valorCentavos, dia, pago, ...categoriaDoGasto, ...daParcela, ...daRecorrencia, ...doCupom,
+    id, descricao: descricaoLimpa, tipo, valorCentavos, dia, pago, ...categoriaDoGasto, ...daParcela, ...daRecorrencia, ...doCupom, ...doPlano,
   });
 }
 
@@ -190,6 +207,23 @@ function ehParcelaValida(parcela) {
     && typeof parcela.grupo === 'string' && parcela.grupo !== ''
     && Number.isInteger(parcela.total) && parcela.total >= 2
     && Number.isInteger(parcela.numero) && parcela.numero >= 1 && parcela.numero <= parcela.total;
+}
+
+function ehPlanoValido(plano) {
+  return plano !== null && typeof plano === 'object'
+    && Object.values(TIPO_DE_PLANO).includes(plano.tipo)
+    && typeof plano.id === 'string' && plano.id !== ''
+    && [undefined, 1, 2].includes(plano.parte)
+    && (plano.abatidoCentavos === undefined || Number.isInteger(plano.abatidoCentavos));
+}
+
+function copiarPlano({ tipo, id, parte, ajustado, abatidoCentavos }) {
+  return Object.freeze({
+    tipo, id,
+    ...(parte ? { parte } : {}),
+    ...(ajustado ? { ajustado: true } : {}),
+    ...(abatidoCentavos !== undefined ? { abatidoCentavos } : {}),
+  });
 }
 
 /** Dá a `categoria` aos gastos com essa descrição que ainda não têm categoria; os outros lançamentos voltam intactos. */
@@ -236,9 +270,9 @@ function pesoDoTipo(lancamento) {
   return lancamento.tipo === TIPO.RECEITA ? 0 : 1;
 }
 
-/** Dinheiro guardado (reserva, poupança, investimento) sai da conta, mas não é gasto: é do próprio bolso para o futuro. */
+/** Dinheiro guardado (reserva, objetivos, poupança, investimento) sai da conta, mas não é gasto: é do próprio bolso para o futuro. */
 export function ehDinheiroGuardado(lancamento) {
-  return lancamento.tipo === TIPO.DESPESA && lancamento.categoria === CATEGORIA.GUARDAR_DINHEIRO;
+  return lancamento.tipo === TIPO.DESPESA && CATEGORIAS_DE_DINHEIRO_GUARDADO.includes(lancamento.categoria);
 }
 
 /**

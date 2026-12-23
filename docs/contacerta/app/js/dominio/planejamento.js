@@ -1,7 +1,7 @@
 // Planejamento: teto por categoria, reserva de emergência, objetivos, dívidas e a regra 50/30/20.
 // Funções puras: recebem dados, devolvem dados novos. Valores sempre em centavos inteiros.
 import { GRUPO, ehCategoriaConhecida, gruposDeCategorias } from './categorias.js';
-import { TIPO } from './orcamento.js';
+import { QUINZENA, TIPO, TIPO_DE_PLANO, chaveDoMes, quinzenaDoDia } from './orcamento.js';
 
 export const FORMATO_DO_PLANEJAMENTO = 1;
 
@@ -30,7 +30,8 @@ export const TIPO_DE_DIVIDA = Object.freeze({
 /** Juros acima disto (ao mês) já são caros: valem um alerta mesmo fora do rotativo e do cheque especial. */
 const JUROS_CAROS_AO_MES = 5;
 const TIPOS_SEMPRE_CAROS = [TIPO_DE_DIVIDA.CARTAO_ROTATIVO, TIPO_DE_DIVIDA.CHEQUE_ESPECIAL];
-const MAIOR_PRAZO_EM_MESES = 1200;
+export const MAIOR_PRAZO_EM_MESES = 1200;
+const MAIOR_DIA_DO_MES = 31;
 
 export function planejamentoVazio() {
   return {
@@ -55,9 +56,10 @@ export function normalizarPlanejamento(salvo) {
     reserva: {
       saldoCentavos: centavosOuZero(salvo.reserva?.saldoCentavos),
       mesesDeMeta: MESES_DA_RESERVA.includes(salvo.reserva?.mesesDeMeta) ? salvo.reserva.mesesDeMeta : MESES_DA_RESERVA_PADRAO,
+      ...(ehAgendaDaReservaValida(salvo.reserva?.agenda) ? { agenda: salvo.reserva.agenda } : {}),
     },
-    objetivos: Array.isArray(salvo.objetivos) ? salvo.objetivos.filter(ehObjetivoValido) : [],
-    dividas: Array.isArray(salvo.dividas) ? salvo.dividas.filter(ehDividaValida) : [],
+    objetivos: Array.isArray(salvo.objetivos) ? salvo.objetivos.map(semAgendaEstragada).filter(ehObjetivoValido) : [],
+    dividas: Array.isArray(salvo.dividas) ? salvo.dividas.map(semAgendaEstragada).filter(ehDividaValida) : [],
   };
 }
 
@@ -65,6 +67,54 @@ function normalizarTetos(tetos) {
   if (!ehObjeto(tetos)) return {};
   return Object.fromEntries(Object.entries(tetos)
     .filter(([categoria, centavos]) => ehCategoriaConhecida(categoria) && ehCentavos(centavos) && centavos > 0));
+}
+
+// ── Agenda: quando o plano entra nos meses ──────────────────────────────────
+/**
+ * Dívidas, objetivos e reserva com `agenda` são lançados nos meses (ver lancamentosDoPlano.js); sem ela, ficam só anotados,
+ * como os cadastrados até a 3.19.0. `pulados` são os meses ("2027-03") em que a pessoa excluiu o lançamento.
+ * Com `segundoDia`, o valor do mês se divide entre as quinzenas: metade no `dia` (até 15), metade no `segundoDia`;
+ * aí cada metade é pulada separadamente ("2027-03/1" e "2027-03/2").
+ * Na reserva, a agenda diz também quanto guardar por mês (`porMesCentavos`).
+ * Editar o plano mantém os meses pulados, menos o do novo início: quem escolhe começar nele quer o lançamento lá.
+ * @param {{ dia: number, segundoDia?: number, inicio: { ano: number, mes: number }, porMesCentavos?: number }} dados
+ * @param {{ pulados: string[] }} [anterior]
+ */
+export function criarAgenda({ dia, segundoDia, inicio, porMesCentavos }, anterior) {
+  const agenda = {
+    dia,
+    ...(segundoDia !== undefined ? { segundoDia } : {}),
+    inicio: { ano: inicio.ano, mes: inicio.mes },
+    pulados: (anterior?.pulados ?? []).filter((pulado) => !pulado.startsWith(chaveDoMes(inicio))),
+    ...(porMesCentavos !== undefined ? { porMesCentavos } : {}),
+  };
+  if (!ehAgendaValida(agenda)) throw new ErroPlanejamentoInvalido(`agenda ${JSON.stringify(agenda)}`);
+  return agenda;
+}
+
+/** Agenda ilegível não leva o plano junto: ele volta a ficar só anotado. */
+function semAgendaEstragada(plano) {
+  if (!ehObjeto(plano) || plano.agenda === undefined || ehAgendaValida(plano.agenda)) return plano;
+  const { agenda, ...semAgenda } = plano;
+  return semAgenda;
+}
+
+function ehAgendaValida(agenda) {
+  return ehObjeto(agenda) && ehDiaDoMes(agenda.dia)
+    && (agenda.segundoDia === undefined || saoUmDeCadaQuinzena(agenda.dia, agenda.segundoDia))
+    && ehMes(agenda.inicio) && Array.isArray(agenda.pulados) && agenda.pulados.every((mes) => typeof mes === 'string');
+}
+
+function ehDiaDoMes(dia) {
+  return Number.isInteger(dia) && dia >= 1 && dia <= MAIOR_DIA_DO_MES;
+}
+
+function saoUmDeCadaQuinzena(dia, segundoDia) {
+  return ehDiaDoMes(segundoDia) && quinzenaDoDia(dia) === QUINZENA.PRIMEIRA && quinzenaDoDia(segundoDia) === QUINZENA.SEGUNDA;
+}
+
+function ehAgendaDaReservaValida(agenda) {
+  return ehAgendaValida(agenda) && ehCentavos(agenda.porMesCentavos) && agenda.porMesCentavos > 0;
 }
 
 // ── Teto por categoria ──────────────────────────────────────────────────────
@@ -130,10 +180,15 @@ export function custoMensalDoBasico(listasDeMeses) {
   return totais.length === 0 ? 0 : Math.round(totais.reduce((soma, total) => soma + total, 0) / totais.length);
 }
 
-export function alterarReserva(planejamento, { saldoCentavos = planejamento.reserva.saldoCentavos, mesesDeMeta = planejamento.reserva.mesesDeMeta }) {
+/** Troca só o que veio; `agenda: null` tira a reserva dos meses. */
+export function alterarReserva(planejamento, {
+  saldoCentavos = planejamento.reserva.saldoCentavos, mesesDeMeta = planejamento.reserva.mesesDeMeta, agenda = planejamento.reserva.agenda,
+}) {
   if (!ehCentavos(saldoCentavos)) throw new ErroPlanejamentoInvalido(`saldo da reserva ${saldoCentavos}`);
   if (!MESES_DA_RESERVA.includes(mesesDeMeta)) throw new ErroPlanejamentoInvalido(`meses da reserva ${mesesDeMeta}`);
-  return { ...planejamento, reserva: { saldoCentavos, mesesDeMeta } };
+  const temAgenda = agenda !== undefined && agenda !== null;
+  if (temAgenda && !ehAgendaDaReservaValida(agenda)) throw new ErroPlanejamentoInvalido(`agenda da reserva ${JSON.stringify(agenda)}`);
+  return { ...planejamento, reserva: { saldoCentavos, mesesDeMeta, ...(temAgenda ? { agenda } : {}) } };
 }
 
 /**
@@ -158,7 +213,7 @@ export function situacaoDaReserva({ saldoCentavos, mesesDeMeta }, custoBasicoMen
 }
 
 // ── Objetivos ───────────────────────────────────────────────────────────────
-/** @param {{ id: string, nome: string, valorCentavos: number, guardadoCentavos: number, prazo: { ano: number, mes: number } }} objetivo */
+/** @param {{ id: string, nome: string, valorCentavos: number, guardadoCentavos: number, prazo: { ano: number, mes: number }, agenda?: object }} objetivo */
 export function salvarObjetivo(planejamento, objetivo) {
   const limpo = { ...objetivo, nome: String(objetivo.nome ?? '').trim() };
   if (!ehObjetivoValido(limpo)) throw new ErroPlanejamentoInvalido(`objetivo ${JSON.stringify(objetivo)}`);
@@ -177,8 +232,9 @@ export function removerObjetivo(planejamento, id) {
 /**
  * Quanto guardar por mês para chegar ao valor até o prazo, contando o mês de hoje até o mês do prazo.
  * Prazo já passado: o que falta é para guardar de uma vez (um mês).
+ * `guardadoNoMesCentavos`: o que já foi guardado no mês de partida, que continua fazendo parte do valor daquele mês.
  */
-export function planoDoObjetivo({ valorCentavos, guardadoCentavos, prazo }, hoje) {
+export function planoDoObjetivo({ valorCentavos, guardadoCentavos, prazo }, hoje, { guardadoNoMesCentavos = 0 } = {}) {
   const faltaCentavos = Math.max(0, valorCentavos - guardadoCentavos);
   const mesesRestantes = Math.max(1, (prazo.ano * 12 + prazo.mes) - (hoje.ano * 12 + hoje.mes) + 1);
   const prazoPassou = prazo.ano * 12 + prazo.mes < hoje.ano * 12 + hoje.mes;
@@ -187,14 +243,14 @@ export function planoDoObjetivo({ valorCentavos, guardadoCentavos, prazo }, hoje
     mesesRestantes: prazoPassou ? 0 : mesesRestantes,
     prazoPassou,
     concluido: faltaCentavos === 0,
-    porMesCentavos: Math.ceil(faltaCentavos / mesesRestantes),
+    porMesCentavos: Math.ceil((faltaCentavos + guardadoNoMesCentavos) / mesesRestantes),
     percentual: valorCentavos === 0 ? 100 : Math.min(100, Math.round((guardadoCentavos / valorCentavos) * 100)),
   };
 }
 
 // ── Dívidas ─────────────────────────────────────────────────────────────────
 /**
- * @param {{ id: string, nome: string, tipo: string, saldoCentavos: number, jurosAoMes: number, parcelaCentavos: number }} divida
+ * @param {{ id: string, nome: string, tipo: string, saldoCentavos: number, jurosAoMes: number, parcelaCentavos: number, agenda?: object }} divida
  * `jurosAoMes` em porcentagem (12,5 = 12,5% ao mês).
  */
 export function salvarDivida(planejamento, divida) {
@@ -218,7 +274,7 @@ export function removerDivida(planejamento, id) {
  */
 export function resumirDividas(dividas) {
   const analisadas = dividas.map((divida) => {
-    const jurosDoMesCentavos = Math.round(divida.saldoCentavos * (divida.jurosAoMes / 100));
+    const jurosDoMesCentavos = jurosDoMes(divida.saldoCentavos, divida.jurosAoMes);
     return {
       ...divida,
       jurosDoMesCentavos,
@@ -238,6 +294,11 @@ export function resumirDividas(dividas) {
     pagarPrimeiro: ordemParaPagar[0],
     emAlerta: analisadas.filter((divida) => divida.cara && divida.saldoCentavos > 0),
   };
+}
+
+/** @param {number} taxaAoMes em porcentagem */
+export function jurosDoMes(saldoCentavos, taxaAoMes) {
+  return Math.round(saldoCentavos * (taxaAoMes / 100));
 }
 
 /** Prazo da tabela Price: n = −ln(1 − i·S/P) / ln(1 + i). */
@@ -295,8 +356,11 @@ function ehObjetivoValido(objetivo) {
   return ehObjeto(objetivo) && typeof objetivo.id === 'string' && objetivo.id !== ''
     && typeof objetivo.nome === 'string' && objetivo.nome.trim() !== ''
     && ehCentavos(objetivo.valorCentavos) && objetivo.valorCentavos > 0 && ehCentavos(objetivo.guardadoCentavos)
-    && ehObjeto(objetivo.prazo) && Number.isInteger(objetivo.prazo.ano) && Number.isInteger(objetivo.prazo.mes)
-    && objetivo.prazo.mes >= 0 && objetivo.prazo.mes <= 11;
+    && ehMes(objetivo.prazo) && (objetivo.agenda === undefined || ehAgendaValida(objetivo.agenda));
+}
+
+function ehMes(valor) {
+  return ehObjeto(valor) && Number.isInteger(valor.ano) && Number.isInteger(valor.mes) && valor.mes >= 0 && valor.mes <= 11;
 }
 
 function ehDividaValida(divida) {
@@ -304,7 +368,8 @@ function ehDividaValida(divida) {
     && typeof divida.nome === 'string' && divida.nome.trim() !== ''
     && Object.values(TIPO_DE_DIVIDA).includes(divida.tipo)
     && ehCentavos(divida.saldoCentavos) && ehCentavos(divida.parcelaCentavos)
-    && Number.isFinite(divida.jurosAoMes) && divida.jurosAoMes >= 0 && divida.jurosAoMes <= 100;
+    && Number.isFinite(divida.jurosAoMes) && divida.jurosAoMes >= 0 && divida.jurosAoMes <= 100
+    && (divida.agenda === undefined || ehAgendaValida(divida.agenda));
 }
 
 function ehCentavos(valor) {
@@ -322,13 +387,14 @@ function ehObjeto(valor) {
 
 // ── Parcelas: o que já está comprometido nos próximos meses ─────────────────
 /**
- * Soma das parcelas de compras parceladas nos próximos meses e quanto a do próximo mês pesa na renda mensal.
+ * Soma das parcelas de compras parceladas e de dívidas nos próximos meses e quanto a do próximo mês pesa na renda mensal.
  * @param {Array<Array>} listasDosProximosMeses lançamentos de cada mês seguinte, do mais próximo ao mais distante
  * @param {number} rendaMensalCentavos o que a pessoa costuma receber por mês (0 quando não se sabe)
  */
 export function compromissoDasParcelas(listasDosProximosMeses, rendaMensalCentavos) {
   const parcelasDoMes = (lancamentos) => lancamentos
-    .filter((lancamento) => lancamento.tipo === TIPO.DESPESA && lancamento.parcela !== undefined)
+    .filter((lancamento) => lancamento.tipo === TIPO.DESPESA
+      && (lancamento.parcela !== undefined || lancamento.plano?.tipo === TIPO_DE_PLANO.DIVIDA))
     .reduce((soma, { valorCentavos }) => soma + valorCentavos, 0);
   const porMes = listasDosProximosMeses.map(parcelasDoMes);
   const proximoMesCentavos = porMes[0] ?? 0;

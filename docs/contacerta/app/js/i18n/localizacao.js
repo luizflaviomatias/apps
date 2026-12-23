@@ -40,6 +40,7 @@ export function criarLocalizacao(configuracaoInicial) {
   let formatoDaData;
   let formatoDoPercentual;
   let formatoDoNumero;
+  let formatoParaEditarNumero;
   let dinheiro;
   let valoresOcultos;
 
@@ -59,6 +60,7 @@ export function criarLocalizacao(configuracaoInicial) {
     });
     formatoDoPercentual = new Intl.NumberFormat(idioma, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
     formatoDoNumero = new Intl.NumberFormat(idioma, { maximumFractionDigits: 2 });
+    formatoParaEditarNumero = new Intl.NumberFormat(idioma, { maximumFractionDigits: 20, useGrouping: false });
     dinheiro = criarFormatoDeDinheiro(configuracao);
   }
 
@@ -103,6 +105,8 @@ export function criarLocalizacao(configuracaoInicial) {
     formatarPercentual: (percentual) => formatoDoPercentual.format(percentual / 100),
     /** 2.5 → "2,5" em português, "2.5" em inglês (até duas casas). */
     formatarNumero: (numero) => formatoDoNumero.format(numero),
+    /** Para um campo de digitação: sem arredondar e sem separador de milhar. */
+    numeroParaEdicao: (numero) => formatoParaEditarNumero.format(numero),
     formatarMoeda: (centavos) => (valoresOcultos ? `${dinheiro.simboloDaMoeda} ${VALOR_OCULTO}` : dinheiro.formatarMoeda(centavos)),
     formatarMoedaResumida: (centavos) => (valoresOcultos ? VALOR_OCULTO : dinheiro.formatarMoedaResumida(centavos)),
     valoresEstaoOcultos: () => valoresOcultos,

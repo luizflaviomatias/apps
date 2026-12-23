@@ -7,14 +7,23 @@ const MESES_OFERECIDOS_NA_COPIA = 12;
 /** A conta fixa marcada como "repete todo mês" vai para os 11 meses seguintes (um ano, contando o de hoje). */
 const MESES_DA_RECORRENCIA = 11;
 
+/** Sem planejamento ligado (nos testes de uma ação só), os lançamentos não têm plano para acompanhar. */
+const SEM_PLANOS = Object.freeze({
+  marcarPagamento: (lancamento, pago) => criarLancamento({ ...lancamento, pago }),
+  pularMes: () => {},
+  alterarAMao: (lancamento, alteracoes) => alteracoes,
+});
+
 /**
  * O que a pessoa faz com os lançamentos do mês aberto: incluir, alterar, categorizar, marcar como pago, excluir e copiar.
  * Cada ação salva e pede para a tela se redesenhar; erros de armazenamento são tratados por quem chama.
+ * Lançamentos do planejamento avisam `planos`: o pagamento mexe no plano, excluir pula só aquele mês e o que for
+ * mudado à mão não é recalculado.
  * `aoLerCupom` é chamado quando a pessoa escolhe "Ler cupom fiscal" na janela de novo gasto.
  */
 export function criarAcoesDoMes({
   repositorio, mesAberto, local, gerarId, dialogoLancamento, seletorDeCategoria, dialogoCopia, confirmacao, aviso,
-  aoSalvar, aoDigitarValor, aoLerCupom,
+  aoSalvar, aoDigitarValor, aoLerCupom, planos = SEM_PLANOS,
 }) {
   function lancamentosDoMes() {
     const { ano, mes } = mesAberto();
@@ -26,27 +35,36 @@ export function criarAcoesDoMes({
     repositorio.salvarMes(ano, mes, lancamentos);
   }
 
+  function acharNoMes(id) {
+    return lancamentosDoMes().find((item) => item.id === id);
+  }
+
+  function alterarAMao(id, alteracoes) {
+    return alterarLancamento(lancamentosDoMes(), id, planos.alterarAMao(acharNoMes(id), alteracoes));
+  }
+
   /** Durante a digitação só os totais mudam, para o campo em edição não perder o foco. */
   function alterarValor(id, valorCentavos) {
-    const lancamentos = alterarLancamento(lancamentosDoMes(), id, { valorCentavos });
+    const lancamentos = alterarAMao(id, { valorCentavos });
     salvarMes(lancamentos);
     aoDigitarValor(lancamentos);
   }
 
   /** Descrição apagada não é aceita: a tela volta a mostrar a descrição salva. */
   function alterarDescricao(id, descricao) {
-    if (descricao.trim() !== '') salvarMes(alterarLancamento(lancamentosDoMes(), id, { descricao }));
+    if (descricao.trim() !== '') salvarMes(alterarAMao(id, { descricao: descricao.trim() }));
     aoSalvar();
   }
 
   function marcarPagamento(id, pago) {
-    salvarMes(alterarLancamento(lancamentosDoMes(), id, { pago }));
-    aoSalvar();
+    marcarPagamentoEm(mesAberto(), id, pago);
   }
 
   /** Marca uma conta de outro mês (as atrasadas de meses anteriores aparecem no mês de hoje). */
   function marcarPagamentoEm({ ano, mes }, id, pago) {
-    repositorio.salvarMes(ano, mes, alterarLancamento(repositorio.obterMes(ano, mes), id, { pago }));
+    const lancamentos = repositorio.obterMes(ano, mes);
+    const marcado = planos.marcarPagamento(lancamentos.find((item) => item.id === id), pago);
+    repositorio.salvarMes(ano, mes, alterarLancamento(lancamentos, id, marcado));
     aoSalvar();
   }
 
@@ -55,7 +73,7 @@ export function criarAcoesDoMes({
    * que ainda não têm categoria, em todos os meses do ano: a pessoa escolhe uma vez, não doze.
    */
   async function categorizar(id) {
-    const gasto = lancamentosDoMes().find((item) => item.id === id);
+    const gasto = acharNoMes(id);
     const titulo = local.t('categoria.de', { descricao: gasto.descricao });
     const escolha = await seletorDeCategoria.escolher(gasto.categoria, { titulo });
     if (!escolha) return;
@@ -80,12 +98,13 @@ export function criarAcoesDoMes({
   }
 
   async function excluir(id) {
-    const lancamento = lancamentosDoMes().find((item) => item.id === id);
+    const lancamento = acharNoMes(id);
     const confirmou = await confirmacao.perguntar({
-      texto: local.t('lancamento.confirmarExclusao', { descricao: lancamento.descricao }),
+      texto: local.t(lancamento.plano ? 'lancamento.confirmarExclusaoDoPlano' : 'lancamento.confirmarExclusao', { descricao: lancamento.descricao }),
       rotuloDeConfirmar: local.t('confirmacao.excluir'),
     });
     if (!confirmou) return;
+    if (lancamento.plano) planos.pularMes(lancamento, mesAberto());
     salvarMes(removerLancamento(lancamentosDoMes(), id));
     aoSalvar();
   }

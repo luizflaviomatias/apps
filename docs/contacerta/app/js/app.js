@@ -18,7 +18,7 @@ import {
   TEMPO_LIMITE_DAS_CONSULTAS_MS, criarBuscasNoNavegador, criarConsultaDaSefaz, criarConsultaDeCnpj,
 } from './dados/consultasDoCupom.js';
 import { criarBuscaDaCotacao, criarBuscaNaAwesomeApi, criarCotacaoDoDolar } from './dados/cotacaoDoDolar.js';
-import { criarAnoConformePlanilha } from './dados/modeloPlanilha.js';
+import { criarAnoConformePlanilha, ehLinhaVaziaDaReserva } from './dados/modeloPlanilha.js';
 import {
   AVISOS, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias, existemPreferenciasSalvas,
 } from './dados/preferencias.js';
@@ -37,13 +37,14 @@ import { resumirEvolucaoDosGastos } from './dominio/evolucaoDeGastos.js';
 import { resumirGastosPorCategoria } from './dominio/gastosPorCategoria.js';
 import { corrigirPelaInflacao, inflacaoEntreAnos } from './dominio/inflacao.js';
 import {
-  MODO, deslocarMes, mesesSeguintes, periodoDoDia, resumirAno, retirarCategorias, sobraDosMesesAnteriores, totalizar,
+  MODO, deslocarMes, lancamentosDoIntervalo, mesesSeguintes, periodoDoDia, periodosDoMes, resumirAno, retirarCategorias,
+  sobraDosMesesAnteriores, totalizar,
 } from './dominio/orcamento.js';
 import {
   avaliarTetos, compararCom503020, compromissoDasParcelas, custoMensalDoBasico, planoDoObjetivo, resumirDividas,
   situacaoDaReserva, tetosEmAlerta,
 } from './dominio/planejamento.js';
-import { SITUACAO_DA_TAREFA, TODAS_AS_CATEGORIAS, organizarTarefas } from './dominio/tarefas.js';
+import { SITUACAO_DA_TAREFA, organizarTarefas } from './dominio/tarefas.js';
 import { aplicarTextosNaPagina, criarLocalizacao } from './i18n/localizacao.js';
 import { criarBuscaDeLicenca, criarLicenciamento } from './licenciamento.js';
 import { criarNavegacao } from './navegacao.js';
@@ -54,6 +55,7 @@ import {
   criarBuscasNativas, criarLeitorDeCupom, criarSeletorDeFoto, obterPluginsDoCupom,
 } from './plataforma/leitorDeCupom.js';
 import { criarNotificacoesNativas, obterPluginDeNotificacoes } from './plataforma/notificacoesNativas.js';
+import { criarPlanosNosMeses } from './planosNosMeses.js';
 import { criarTratamentoDeErros } from './tratamentoDeErros.js';
 import { criarAviso } from './ui/aviso.js';
 import { criarBotaoDeValores } from './ui/botaoDeValores.js';
@@ -161,10 +163,8 @@ const estado = {
   periodo: periodoDoDia(modoDeControle(), hojeNaAbertura.dia),
   anoDoPainel: hojeNaAbertura.ano,
   anoComparado: ANO_ANTERIOR,
-  /** Filtro da tela TO DO; volta a "Todas" a cada abertura do app. */
-  situacaoDasTarefas: SITUACAO_DA_TAREFA.TODAS,
-  /** Filtro Pessoal / Profissional da tela TO DO; também volta a "Todas" a cada abertura. */
-  categoriaDasTarefas: TODAS_AS_CATEGORIAS,
+  /** Lista mostrada na tela Tarefas; volta às abertas a cada abertura do app. */
+  situacaoDasTarefas: SITUACAO_DA_TAREFA.ABERTAS,
   /** Data (ISO) do backup guardado no aparelho, lida ao abrir a tela Backup. */
   ultimoBackup: undefined,
 };
@@ -177,8 +177,17 @@ const seletorDeCategoria = criarSeletorDeCategoria(elemento('seletor-categoria')
 const { proteger } = criarTratamentoDeErros({
   local, aviso, confirmacao, repositorio, aoRecuperarAno: () => { navegacao.renderizarTelaAtual(); reagendarAvisos(); },
 });
+const planosNosMeses = criarPlanosNosMeses({
+  repositorio,
+  repositorioDoPlanejamento,
+  hoje: relogio.hoje,
+  reserva: () => ({ metaDaReservaCentavos: situacaoAtualDaReserva().metaCentavos, nomeDaReserva: local.t('reserva.titulo') }),
+  gerarId,
+  ehLinhaVaziaDaReserva,
+});
 const acoes = criarAcoesDoMes({
   repositorio,
+  planos: planosNosMeses,
   mesAberto: () => ({ ano: estado.ano, mes: estado.mes }),
   local,
   gerarId,
@@ -187,22 +196,25 @@ const acoes = criarAcoesDoMes({
   dialogoCopia: criarDialogoCopia(elemento('dialogo-copia'), { local }),
   confirmacao,
   aviso,
-  aoSalvar: () => { navegacao.renderizarTelaAtual(); reagendarAvisos(); },
+  aoSalvar: atualizarMesesETela,
   aoDigitarValor: (lancamentos) => { grade.atualizarTotais(lancamentos); reagendarAvisos(); },
   aoLerCupom: () => acoesDoCupom.lerCupom(),
 });
 
 const acoesDoPlanejamento = criarAcoesDoPlanejamento({
-  repositorio: repositorioDoPlanejamento, gerarId, local, confirmacao, aviso, aoSalvar: () => navegacao.renderizarTelaAtual(),
+  repositorio: repositorioDoPlanejamento, gerarId, local, confirmacao, aviso, aoSalvar: atualizarMesesETela,
+  haGastoComONome: planosNosMeses.haGastoComONome,
 });
 const telaPlanejamento = criarTelaPlanejamento(elemento('painel-planejamento'), {
   local,
   aoSalvarReserva: proteger(acoesDoPlanejamento.salvarReserva),
   aoSalvarTetos: proteger(acoesDoPlanejamento.salvarTetos),
   aoIncluirObjetivo: proteger(acoesDoPlanejamento.incluirObjetivo),
+  aoAlterarObjetivo: proteger(acoesDoPlanejamento.alterarObjetivo),
   aoAtualizarObjetivo: proteger(acoesDoPlanejamento.atualizarObjetivo),
   aoExcluirObjetivo: proteger(acoesDoPlanejamento.excluirObjetivo),
   aoIncluirDivida: proteger(acoesDoPlanejamento.incluirDivida),
+  aoAlterarDivida: proteger(acoesDoPlanejamento.alterarDivida),
   aoExcluirDivida: proteger(acoesDoPlanejamento.excluirDivida),
 });
 
@@ -268,8 +280,6 @@ const tarefasNaTelaPropria = criarPainelTarefas(elemento('painel-tarefas'), {
   local,
   aoIncluir: proteger(acoesDasTarefas.incluir),
   aoRenomear: proteger(acoesDasTarefas.renomear),
-  aoTrocarCategoria: proteger(acoesDasTarefas.trocarCategoria),
-  aoFiltrarCategoria: (categoria) => { estado.categoriaDasTarefas = categoria; navegacao.renderizarTelaAtual(); },
   aoMarcarComoFeita: proteger(acoesDasTarefas.marcarComoFeita),
   aoExcluir: proteger(acoesDasTarefas.excluir),
   aoFiltrar: (situacao) => { estado.situacaoDasTarefas = situacao; navegacao.renderizarTelaAtual(); },
@@ -278,7 +288,7 @@ const tarefasNaTelaPropria = criarPainelTarefas(elemento('painel-tarefas'), {
 const faixaDoDolar = criarFaixaDoDolar(elemento('faixa-dolar'), { local });
 const faixaDeVencimentos = criarFaixaDeVencimentos(elemento('faixa-vencimentos'), {
   local,
-  aoVerContas: () => { mudarMesSemRedesenhar(relogio.hoje()); navegacao.abrirTela('contas'); },
+  aoVerContas: proteger(() => abrirContasDe(relogio.hoje())),
   aoDispensar: () => { avisoDispensado.dispensarEm(relogio.hoje()); faixaDeVencimentos.esconder(); },
 });
 const faixaDeTetos = criarFaixaDeTetos(elemento('faixa-tetos'), {
@@ -307,6 +317,7 @@ const grade = criarGradeDoMes(elemento('grade-do-mes'), {
 const painelContas = criarPainelContasAPagar(elemento('painel-contas'), {
   local,
   aoTrocarMes: proteger(deslocarMesAberto),
+  aoTrocarPeriodo: (periodo) => { estado.periodo = periodo; navegacao.renderizarTelaAtual(); },
   aoMarcarPagamento: proteger(acoes.marcarPagamento),
   aoMarcarPagamentoEm: proteger(acoes.marcarPagamentoEm),
 });
@@ -454,32 +465,37 @@ function renderizarTelaDasTarefas() {
     tarefas: acoesDasTarefas.tarefas(),
     hoje: relogio.hoje(),
     situacao: estado.situacaoDasTarefas,
-    categoria: estado.categoriaDasTarefas,
   });
   renderizarResumoDasTarefas();
 }
 
-function tarefasPendentes() {
-  return organizarTarefas(acoesDasTarefas.tarefas()).pendentes;
+function tarefasAbertas() {
+  return organizarTarefas(acoesDasTarefas.tarefas()).abertas;
 }
 
-/** Quantas tarefas faltam: no menu, abaixo de "TO DO", e no contador do botão TO DO da tela do mês. */
+/** Quantas tarefas faltam: no menu, abaixo de "Tarefas", e no contador do botão Tarefas da tela do mês. */
 function renderizarResumoDasTarefas() {
-  const pendentes = tarefasPendentes().length;
-  elemento('descricao-tarefas').textContent = pendentes === 0 ? local.t('tarefas.tudoFeito') : local.t('tarefas.pendentes', { n: pendentes });
+  const abertas = tarefasAbertas().length;
+  elemento('descricao-tarefas').textContent = abertas === 0 ? local.t('tarefas.tudoConcluido') : local.t('tarefas.abertas', { n: abertas });
   const contador = elemento('contador-tarefas');
-  contador.hidden = pendentes === 0;
-  contador.textContent = String(pendentes);
+  contador.hidden = abertas === 0;
+  contador.textContent = String(abertas);
 }
 
-/** No mês de hoje, as contas não pagas dos meses anteriores aparecem junto, para não ficarem esquecidas. */
+/** No modo quinzenal, cada quinzena com o seu resumo. No mês de hoje, as não pagas dos meses anteriores aparecem junto. */
 function renderizarContas() {
   const mesAberto = { ano: estado.ano, mes: estado.mes };
   const hoje = relogio.hoje();
+  const lancamentos = acoes.lancamentosDoMes();
   const ehOMesDeHoje = mesAberto.ano === hoje.ano && mesAberto.mes === hoje.mes;
   painelContas.renderizar({
     ...mesAberto,
-    resumo: resumirContasAPagar(acoes.lancamentosDoMes(), mesAberto, hoje),
+    resumo: resumirContasAPagar(lancamentos, mesAberto, hoje),
+    periodos: periodosDoMes(modoDeControle(), mesAberto.ano, mesAberto.mes).map((intervalo) => ({
+      periodo: intervalo.periodo,
+      resumo: resumirContasAPagar(lancamentosDoIntervalo(lancamentos, intervalo), mesAberto, hoje),
+    })),
+    periodoAtivo: estado.periodo,
     atrasadasAnteriores: ehOMesDeHoje
       ? contasAtrasadasDeMesesAnteriores(mesesAnterioresSalvos(hoje, MESES_DE_ATRASO_PROCURADOS)) : undefined,
   });
@@ -533,8 +549,16 @@ function abrirPainelNoAnoAberto() {
   estado.anoDoPainel = estado.ano;
 }
 
+/** Quem veio de um aviso cai na quinzena de hoje, que é onde está a conta avisada. */
+function abrirContasDe({ ano, mes }) {
+  mudarMesSemRedesenhar({ ano, mes });
+  estado.periodo = periodoDoDia(modoDeControle(), relogio.hoje().dia);
+  navegacao.abrirTela('contas');
+}
+
 function deslocarAnoDoPainel(deslocamento) {
   estado.anoDoPainel += deslocamento;
+  prepararAno(estado.anoDoPainel);
   navegacao.renderizarTelaAtual();
 }
 
@@ -547,6 +571,30 @@ function renderizarPainelAnual() {
   });
 }
 
+/** O mês de hoje e os anteriores usados para saber o custo do básico e a renda de costume. */
+function ultimosMesesSalvos() {
+  const hoje = relogio.hoje();
+  return [...mesesAnterioresSalvos(hoje, MESES_DE_HISTORICO - 1), { lancamentos: repositorio.obterMesSalvo(hoje.ano, hoje.mes) }]
+    .map(({ lancamentos }) => lancamentos);
+}
+
+function situacaoAtualDaReserva() {
+  return situacaoDaReserva(repositorioDoPlanejamento.obter().reserva, custoMensalDoBasico(ultimosMesesSalvos()));
+}
+
+/** Depois de mudar lançamentos ou o planejamento: os planos acompanham, a tela se redesenha e os avisos são refeitos. */
+function atualizarMesesETela() {
+  planosNosMeses.sincronizar();
+  navegacao.renderizarTelaAtual();
+  reagendarAvisos();
+}
+
+/** Abrir um ano distante o cria no aparelho; os planos que ainda estiverem correndo entram nele. */
+function prepararAno(ano) {
+  if (!repositorio.existeAnoSalvo(ano)) repositorio.obterAno(ano);
+  planosNosMeses.sincronizar();
+}
+
 /**
  * Planejamento: tetos no mês aberto; a reserva medida pelo básico dos últimos meses; objetivos; dívidas;
  * e as parcelas que já ocupam os próximos meses, contra a renda de costume.
@@ -555,18 +603,20 @@ function renderizarPlanejamento() {
   const planejamento = acoesDoPlanejamento.planejamento();
   const hoje = relogio.hoje();
   const mesAberto = { ano: estado.ano, mes: estado.mes };
-  const ultimosMeses = [...mesesAnterioresSalvos(hoje, MESES_DE_HISTORICO - 1), { lancamentos: repositorio.obterMesSalvo(hoje.ano, hoje.mes) }]
-    .map(({ lancamentos }) => lancamentos);
-  const recebidos = ultimosMeses.map((lancamentos) => totalizar(lancamentos).recebido).filter((valor) => valor > 0);
+  const recebidos = ultimosMesesSalvos().map((lancamentos) => totalizar(lancamentos).recebido).filter((valor) => valor > 0);
   const rendaMensal = recebidos.length === 0 ? 0 : Math.round(recebidos.reduce((soma, valor) => soma + valor, 0) / recebidos.length);
   const proximosMeses = mesesSeguintes(hoje, MESES_DE_COMPROMISSO).map(({ ano, mes }) => repositorio.obterMesSalvo(ano, mes));
   telaPlanejamento.renderizar({
+    modo: modoDeControle(),
     mes: mesAberto,
     hoje,
-    reserva: situacaoDaReserva(planejamento.reserva, custoMensalDoBasico(ultimosMeses)),
+    reserva: { ...situacaoAtualDaReserva(), agenda: planejamento.reserva.agenda },
     tetos: avaliarTetos(planejamento.tetos, acoes.lancamentosDoMes()),
     tetosDefinidos: planejamento.tetos,
-    objetivos: planejamento.objetivos.map((objetivo) => ({ objetivo, plano: planoDoObjetivo(objetivo, hoje) })),
+    objetivos: planejamento.objetivos.map((objetivo) => {
+      const { mes, guardadoNoMesCentavos } = planosNosMeses.partidaDoObjetivo(objetivo);
+      return { objetivo, plano: planoDoObjetivo(objetivo, mes, { guardadoNoMesCentavos }) };
+    }),
     dividas: resumirDividas(planejamento.dividas),
     compromissoFuturo: compromissoDasParcelas(proximosMeses, rendaMensal),
   });
@@ -579,6 +629,7 @@ function mudarMes(alteracao) {
 
 function mudarMesSemRedesenhar({ ano = estado.ano, mes = estado.mes }) {
   Object.assign(estado, { ano, mes });
+  prepararAno(ano);
 }
 
 function deslocarMesAberto(deslocamento) {
@@ -617,7 +668,7 @@ function prepararAvisosNoCelular() {
   const horarios = elemento('horario-dos-avisos');
   horarios.addEventListener('change', () => alterarPreferencia('horarioDosAvisos', horarios.value));
   notificacoes.prepararCanal(local.t('notificacao.canal'));
-  notificacoes.aoTocar(({ ano, mes }) => { mudarMesSemRedesenhar({ ano, mes }); navegacao.abrirTela('contas'); });
+  notificacoes.aoTocar(proteger(abrirContasDe));
   reagendarAvisos();
 }
 
@@ -816,6 +867,7 @@ const bloqueioDoApp = prepararBloqueio();
 mostrarVersaoDoApp();
 preencherLinksDoMenu();
 aplicarPreferencias(preferencias.obter());
+proteger(planosNosMeses.sincronizar)();
 abrirConformeAssinatura().then(avisarDoNomeNovo);
 avisarSeRestaurou();
 registrarFuncionamentoOffline();

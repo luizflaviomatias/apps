@@ -1,4 +1,4 @@
-// Guarda a lista de tarefas (TO DO), separada dos lançamentos dos meses.
+// Guarda a lista de tarefas, separada dos lançamentos dos meses.
 // O armazenamento é injetado (localStorage no app, memória nos testes).
 import { criarTarefa } from '../dominio/tarefas.js';
 import { ErroArmazenamento } from './repositorioOrcamento.js';

@@ -1,5 +1,5 @@
 // Categorias dos gastos, em três grupos: o básico para viver, dia a dia e lazer, futuro e dívidas.
-// As dez categorias de fábrica são a carga inicial do cadastro; a pessoa pode criar, renomear, trocar de grupo,
+// As categorias de fábrica são a carga inicial do cadastro; a pessoa pode criar, renomear, trocar de grupo,
 // reordenar e excluir (menu → Categorias). As de fábrica sem nome próprio usam o nome e os exemplos dos
 // dicionários (categoria.*), e por isso acompanham o idioma; as criadas pela pessoa guardam o nome que ela digitou.
 
@@ -17,7 +17,12 @@ export const CATEGORIA = Object.freeze({
   COMPRAS_PESSOAIS: 'comprasPessoais',
   DIVIDAS: 'dividas',
   GUARDAR_DINHEIRO: 'guardarDinheiro',
+  RESERVA: 'reservaDeEmergencia',
+  OBJETIVOS: 'objetivos',
 });
+
+/** O que vai para elas foi guardado, não gasto: é do próprio bolso para o futuro. */
+export const CATEGORIAS_DE_DINHEIRO_GUARDADO = Object.freeze([CATEGORIA.RESERVA, CATEGORIA.OBJETIVOS, CATEGORIA.GUARDAR_DINHEIRO]);
 
 /** A carga inicial do cadastro: os grupos na ordem em que aparecem na tela, cada um com as suas categorias. */
 export const GRUPOS_DE_CATEGORIAS = Object.freeze([
@@ -26,7 +31,7 @@ export const GRUPOS_DE_CATEGORIAS = Object.freeze([
     categorias: [CATEGORIA.CASA, CATEGORIA.MERCADO, CATEGORIA.TRANSPORTE, CATEGORIA.SAUDE, CATEGORIA.EDUCACAO],
   },
   { grupo: GRUPO.DIA_A_DIA, categorias: [CATEGORIA.COMER_FORA, CATEGORIA.LAZER, CATEGORIA.COMPRAS_PESSOAIS] },
-  { grupo: GRUPO.FUTURO, categorias: [CATEGORIA.DIVIDAS, CATEGORIA.GUARDAR_DINHEIRO] },
+  { grupo: GRUPO.FUTURO, categorias: [CATEGORIA.RESERVA, CATEGORIA.OBJETIVOS, CATEGORIA.DIVIDAS, CATEGORIA.GUARDAR_DINHEIRO] },
 ]);
 
 export const TAMANHO_MAXIMO_DO_NOME = 40;
@@ -51,9 +56,9 @@ export function ehCategoriaDeFabrica(id) {
   return Object.values(CATEGORIA).includes(id);
 }
 
-/** Guardar dinheiro não sai do cadastro nem muda de grupo: é ela que separa o dinheiro guardado do gasto. */
+/** As de dinheiro guardado não saem do cadastro nem mudam de grupo: são elas que separam o guardado do gasto. */
 export function ehCategoriaFixa(id) {
-  return id === CATEGORIA.GUARDAR_DINHEIRO;
+  return CATEGORIAS_DE_DINHEIRO_GUARDADO.includes(id);
 }
 
 /** Formato de um identificador de categoria (de fábrica ou criada pela pessoa), sem olhar o cadastro. */
@@ -87,7 +92,8 @@ function textoLimpo(texto, tamanhoMaximo, campo) {
 }
 
 /**
- * O cadastro salvo, conferido: itens ilegíveis e ids repetidos saem; Guardar dinheiro volta se tiver sumido.
+ * O cadastro salvo, conferido: itens ilegíveis e ids repetidos saem; as fixas que faltarem
+ * entram no fim do grupo (cadastros salvos até a 3.19.0 não têm Reserva de emergência nem Objetivos).
  * Lista que não é lista é defeito de quem chama (o repositório guarda o conteúdo à parte e recomeça da carga inicial).
  */
 export function normalizarCategorias(salvas) {
@@ -102,7 +108,9 @@ export function normalizarCategorias(salvas) {
       console.warn('Categoria ilegível deixada de fora do cadastro.', erro);
     }
   }
-  if (!lista.some(({ id }) => ehCategoriaFixa(id))) lista.push(criarCategoria({ id: CATEGORIA.GUARDAR_DINHEIRO, grupo: GRUPO.FUTURO }));
+  for (const fixa of CATEGORIAS_DE_DINHEIRO_GUARDADO) {
+    if (!lista.some(({ id }) => id === fixa)) lista.push(criarCategoria({ id: fixa, grupo: GRUPO.FUTURO }));
+  }
   return Object.freeze(lista);
 }
 

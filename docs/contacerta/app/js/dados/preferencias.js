@@ -1,4 +1,4 @@
-// Preferências da pessoa (controle, tema, idioma, moeda, valores à vista ou ocultos, avisos, bloqueio e aba TO DO), guardadas no aparelho.
+// Preferências da pessoa (controle, tema, idioma, moeda, valores à vista ou ocultos, avisos e bloqueio), guardadas no aparelho.
 // O armazenamento é injetado (localStorage no app, memória nos testes).
 import { MODO } from '../dominio/orcamento.js';
 

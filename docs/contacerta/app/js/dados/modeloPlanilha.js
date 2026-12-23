@@ -90,13 +90,19 @@ export function criarAnoConformePlanilha(ano, gerarId, { idioma = IDIOMA.PORTUGU
   return Array.from({ length: MESES_NO_ANO }, (_, mes) => criarMesConformePlanilha(grupos, ano, mes, gerarId));
 }
 
+/** A linha da reserva que o modelo traz e a pessoa nunca preencheu: dá lugar ao lançamento da reserva do planejamento. */
+export function ehLinhaVaziaDaReserva({ descricao, valorCentavos, pago, plano }) {
+  const nomesDaReserva = Object.values(NOMES_POR_IDIOMA).map(({ reserva }) => reserva);
+  return plano === undefined && !pago && valorCentavos === 0 && nomesDaReserva.includes(descricao);
+}
+
 function gruposDaPlanilha(nomes, modo) {
   const salario = modo === MODO.MENSAL ? nomes.salarioMensal : nomes.salario;
   return [
     {
       dia: DIA_DO_SALARIO,
       recebimentos: [salario],
-      gastos: [{ descricao: nomes.reserva, categoria: CATEGORIA.GUARDAR_DINHEIRO }],
+      gastos: [{ descricao: nomes.reserva, categoria: CATEGORIA.RESERVA }],
     },
     { dia: DIA_DOS_GASTOS_DA_PRIMEIRA, recebimentos: [], gastos: gastosComCategoria(nomes.gastosDaPrimeiraQuinzena, CATEGORIAS_DA_PRIMEIRA_QUINZENA) },
     { dia: DIA_DO_ADIANTAMENTO, recebimentos: modo === MODO.MENSAL ? [] : [nomes.adiantamento], gastos: [] },

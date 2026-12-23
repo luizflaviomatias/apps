@@ -56,6 +56,10 @@ export function criarRepositorioOrcamento({ armazenamento, criarAnoInicial }) {
   function salvarMes(ano, mes, lancamentos) {
     const meses = [...obterAno(ano)];
     meses[mes] = lancamentos;
+    salvarAno(ano, meses);
+  }
+
+  function salvarAno(ano, meses) {
     gravarAno(ano, meses);
     anosCarregados.set(ano, meses);
   }
@@ -99,6 +103,7 @@ export function criarRepositorioOrcamento({ armazenamento, criarAnoInicial }) {
     obterMesSalvo: (ano, mes) => (existeAnoSalvo(ano) ? obterAno(ano)[mes] : []),
     obterAno,
     salvarMes,
+    salvarAno,
     recomecarAno,
   };
 }
