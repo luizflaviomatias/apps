@@ -1,8 +1,12 @@
 import { MOTIVO } from '../dominio/licenca.js';
+import { DIAS_DE_TESTE } from '../testeGratis.js';
 import { escaparHtml } from './formatacao.js';
 
-/** Texto de apoio conforme o motivo do bloqueio: nunca assinou ou a assinatura venceu. */
-const EXPLICACAO_DO_MOTIVO = { [MOTIVO.EXPIRADA]: 'assinatura.vencida' };
+/** Texto de apoio conforme o motivo do bloqueio: nunca assinou, a assinatura venceu ou o teste acabou. */
+const EXPLICACAO_DO_MOTIVO = {
+  [MOTIVO.EXPIRADA]: 'assinatura.vencida',
+  [MOTIVO.TESTE_ENCERRADO]: 'assinatura.testeAcabou',
+};
 
 /** O que dizer quando "Já assinei" não liberou. */
 function mensagemDaTentativa(resultado) {
@@ -11,20 +15,22 @@ function mensagemDaTentativa(resultado) {
 }
 
 /**
- * Tela de bloqueio: mostra o preço, o código do aparelho e leva ao pagamento.
+ * Tela de bloqueio (e, durante o teste grátis, de quem quer assinar antes): mostra o preço, o código do aparelho e leva ao pagamento.
  * Depois de pagar, "Já assinei" busca a licença; quem recebeu uma chave por mensagem pode colar.
  * @param {{ local: object, licenciamento: ReturnType<typeof import('../licenciamento.js').criarLicenciamento>,
  *           documentosLegais: { termosDeUso: string, politicaDePrivacidade: string },
- *           aoLiberar: () => void, copiarTexto?: (texto: string) => Promise<void> }} dependencias
+ *           aoLiberar: () => void, emTeste?: () => boolean, aoContinuarTeste?: () => void,
+ *           copiarTexto?: (texto: string) => Promise<void> }} dependencias
  */
 export function criarTelaAssinatura(container, {
-  local, licenciamento, documentosLegais, aoLiberar, copiarTexto = (texto) => navigator.clipboard.writeText(texto),
+  local, licenciamento, documentosLegais, aoLiberar, emTeste = () => false, aoContinuarTeste, copiarTexto = (texto) => navigator.clipboard.writeText(texto),
 }) {
   let motivo = MOTIVO.SEM_LICENCA;
   let mensagem = '';
 
   container.addEventListener('click', async (evento) => {
     const acao = evento.target.closest('[data-acao]')?.dataset.acao;
+    if (acao === 'continuar-teste') aoContinuarTeste();
     if (acao === 'copiar') await copiarCodigo();
     if (acao === 'ja-assinei') await tentar(() => licenciamento.renovar(), mensagemDaTentativa);
     if (acao === 'ativar') await tentar(() => licenciamento.ativar(container.querySelector('#chave-de-ativacao').value), () => 'assinatura.chaveRecusada');
@@ -53,13 +59,18 @@ export function criarTelaAssinatura(container, {
     mensagem = resultado.semConexao ? 'assinatura.semInternet' : '';
   }
 
+  function chaveDaExplicacao() {
+    if (emTeste()) return 'assinatura.duranteTeste';
+    return EXPLICACAO_DO_MOTIVO[motivo] ?? 'assinatura.explicacao';
+  }
+
   function renderizar() {
     const { t } = local;
     container.innerHTML = `
       <div class="assinatura">
         <h2 class="assinatura__titulo">${t('assinatura.titulo')}</h2>
         <p class="assinatura__preco">${t('assinatura.preco')}</p>
-        <p>${t(EXPLICACAO_DO_MOTIVO[motivo] ?? 'assinatura.explicacao')}</p>
+        <p>${t(chaveDaExplicacao(), { dias: DIAS_DE_TESTE })}</p>
         <div class="assinatura__codigo">
           <span>${t('assinatura.codigo')}</span>
           <strong data-codigo>${escaparHtml(licenciamento.codigoDoAparelho())}</strong>
@@ -68,6 +79,7 @@ export function criarTelaAssinatura(container, {
         <a class="botao-primario assinatura__assinar" href="${escaparHtml(licenciamento.linkDeAssinatura())}"
            target="_blank" rel="noopener">${t('assinatura.assinar')}</a>
         <button type="button" class="botao-secundario assinatura__ja-assinei" data-acao="ja-assinei">${t('assinatura.jaAssinei')}</button>
+        ${emTeste() ? `<button type="button" class="botao-secundario" data-acao="continuar-teste">${t('teste.continuar')}</button>` : ''}
         <p class="assinatura__mensagem" data-mensagem role="status">${mensagem ? t(mensagem) : ''}</p>
         <details class="assinatura__chave">
           <summary>${t('assinatura.temChave')}</summary>

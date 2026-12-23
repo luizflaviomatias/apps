@@ -27,18 +27,20 @@ const TEXTOS_DO_GRUPO = {
  * Lançamentos do mês: no modo quinzenal, a 1ª e a 2ª quinzena em abas; no mensal, o mês inteiro num cartão só.
  * Ao digitar um valor, só os totais são redesenhados — o campo em edição mantém o foco.
  * Gasto marcado como pago fica riscado e travado até ser desmarcado.
+ * Tocar no dia (com um lápis) abre o lançamento inteiro para editar (`aoEditar`).
  * Cada gasto tem a etiqueta da categoria; ao tocar nela, `aoCategorizar` abre a troca.
  * Com mais de uma fonte de recebimento no cadastro, cada lançamento mostra a sua (`aoTrocarFonte` abre a troca) e o
- * resumo do mês ganha o saldo por fonte.
+ * saldo por fonte aparece no fim.
+ * Os lançamentos ainda sem valor ficam recolhidos em "Sem valor (12)"; no mês em que nada tem valor, todos aparecem.
  * Com os valores ocultos, o campo de valor mostra a máscara e não aceita digitação.
  * Totais: o que entrou, o que foi gasto, o que foi guardado (reserva, poupança: não é gasto) e o que sobrou.
- * No modo quinzenal, a sobra da 1ª quinzena entra no saldo da 2ª. A sobra dos meses anteriores do ano
- * (`sobraAnterior`) aparece no resumo do mês, com o saldo acumulado.
+ * No modo quinzenal, a sobra da 1ª quinzena entra no saldo da 2ª. Os totais do mês inteiro ficam em `resumoDoMes.js`.
  */
 export function criarGradeDoMes(container, { local, ...acoes }) {
   let periodosExibidos = [];
-  let sobraDosMesesAnteriores = 0;
   let sobraDeCadaFonte = {};
+  /** O período na tela e, por tipo de lançamento, se "Sem valor" está aberto. */
+  let semValor = { periodo: undefined, aberto: {} };
 
   container.addEventListener('input', (evento) => {
     if (evento.target.matches('.campo-valor')) tratarDigitacaoDeValor(evento.target, acoes, local);
@@ -53,6 +55,7 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
     const botao = evento.target.closest('button[data-acao]');
     if (!botao) return;
     const acoesDosBotoes = {
+      editar: () => acoes.aoEditar(idDaLinha(botao)),
       excluir: () => acoes.aoExcluir(idDaLinha(botao)),
       categorizar: () => acoes.aoCategorizar(idDaLinha(botao)),
       'trocar-fonte': () => acoes.aoTrocarFonte(idDaLinha(botao)),
@@ -62,38 +65,38 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
     acoesDosBotoes[botao.dataset.acao]?.();
   });
 
-  /** @param {{ modo: string, ano: number, mes: number, lancamentos: object[], periodoAtivo: string, sobraAnterior?: number,
+  /** @param {{ modo: string, ano: number, mes: number, lancamentos: object[], periodoAtivo: string,
    *           sobraAnteriorPorFonte?: Record<string, number> }} dados */
-  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo, sobraAnterior = 0, sobraAnteriorPorFonte = {} }) {
+  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo, sobraAnteriorPorFonte = {} }) {
     const { t } = local;
-    sobraDosMesesAnteriores = sobraAnterior;
     sobraDeCadaFonte = sobraAnteriorPorFonte;
     periodosExibidos = periodosDoMes(modo, ano, mes);
     const periodoAberto = periodosExibidos.find(({ periodo }) => periodo === periodoAtivo) ?? periodosExibidos[0];
     const temVariosPeriodos = periodosExibidos.length > 1;
+    lembrarSemValor(`${ano}-${mes}-${periodoAberto.periodo}`, lancamentosDoIntervalo(lancamentos, periodoAberto));
     container.innerHTML = `
       ${temVariosPeriodos ? abasDosPeriodos(periodosExibidos, periodoAberto.periodo, t) : ''}
-      ${cartaoDoPeriodo(periodoAberto, lancamentos, { comRodape: temVariosPeriodos }, local)}
-      <section class="resumo-mes" aria-label="${t('mes.resumo')}">
-        ${blocoDeTotal(t('mes.recebidoNoMes'), 'mes-recebido')}
-        ${blocoDeTotal(t('mes.gastoNoMes'), 'mes-gasto')}
-        ${blocoDeTotal(t('mes.guardadoNoMes'), 'mes-guardado')}
-        ${blocoDeTotal(t('mes.saldoDoMes'), 'mes-saldo')}
-        ${sobraAnterior === 0 ? '' : `
-        <div class="resumo-mes__acumulado">
-          ${blocoDeTotal(t(sobraAnterior > 0 ? 'mes.sobraAnterior' : 'mes.faltaAnterior'), 'mes-anterior')}
-          ${blocoDeTotal(t('mes.saldoAcumulado'), 'mes-acumulado')}
-        </div>`}
-      </section>
+      ${cartaoDoPeriodo(periodoAberto, lancamentos, { comRodape: temVariosPeriodos, semValorAberto: semValor.aberto }, local)}
       ${cartaoDoSaldoPorFonte(saldosPorFonte(lancamentos), local, { aberto: saldoPorFonteEstaAberto(container) })}`;
     atualizarTotais(lancamentos);
   }
 
+  /**
+   * Num período recém-aberto, "Sem valor" começa recolhido, a não ser que nada tenha valor: quem está preenchendo o mês
+   * não pode ver as linhas sumirem no meio do caminho. Depois, vale o que a pessoa deixou.
+   */
+  function lembrarSemValor(periodo, lancamentosDoPeriodo) {
+    if (semValor.periodo !== periodo) {
+      const nadaTemValor = (tipo) => !lancamentosDoPeriodo.some((lancamento) => lancamento.tipo === tipo && temValor(lancamento));
+      semValor = { periodo, aberto: { [TIPO.RECEITA]: nadaTemValor(TIPO.RECEITA), [TIPO.DESPESA]: nadaTemValor(TIPO.DESPESA) } };
+      return;
+    }
+    for (const recolhidos of container.querySelectorAll('.sem-valor')) {
+      semValor.aberto[recolhidos.dataset.tipo] = recolhidos.hasAttribute('open');
+    }
+  }
+
   function atualizarTotais(lancamentos) {
-    const doMes = totalizar(lancamentos);
-    exibirTotais('mes', doMes);
-    escreverTotal('mes-anterior', sobraDosMesesAnteriores);
-    marcarNegativo(escreverTotal('mes-acumulado', sobraDosMesesAnteriores + doMes.saldo), sobraDosMesesAnteriores + doMes.saldo);
     atualizarSaldoPorFonte(container, saldosPorFonte(lancamentos), local);
     let sobraDoPeriodoAnterior = 0;
     for (const intervalo of periodosExibidos) {
@@ -170,7 +173,7 @@ function abasDosPeriodos(periodos, periodoAtivo, t) {
     </div>`;
 }
 
-function cartaoDoPeriodo(intervalo, lancamentos, { comRodape }, local) {
+function cartaoDoPeriodo(intervalo, lancamentos, { comRodape, semValorAberto }, local) {
   const { t } = local;
   const { periodo, primeiroDia, ultimoDia } = intervalo;
   const titulo = t(CHAVE_DO_TITULO[periodo]);
@@ -181,8 +184,8 @@ function cartaoDoPeriodo(intervalo, lancamentos, { comRodape }, local) {
       <header class="quinzena__cabecalho">
         <h3>${titulo}</h3><span class="quinzena__periodo">${t('mes.dias', { inicio: primeiroDia, fim: ultimoDia })}</span>
       </header>
-      ${grupoDeLancamentos(TIPO.RECEITA, intervalo, doTipo(TIPO.RECEITA), local)}
-      ${grupoDeLancamentos(TIPO.DESPESA, intervalo, doTipo(TIPO.DESPESA), local)}
+      ${grupoDeLancamentos(TIPO.RECEITA, intervalo, doTipo(TIPO.RECEITA), semValorAberto, local)}
+      ${grupoDeLancamentos(TIPO.DESPESA, intervalo, doTipo(TIPO.DESPESA), semValorAberto, local)}
       ${comRodape ? `
       <footer class="quinzena__rodape">
         ${periodo === PERIODO.SEGUNDA ? blocoDeTotal(t('mes.sobraDaPrimeira'), `${periodo}-sobra`) : ''}
@@ -194,8 +197,11 @@ function cartaoDoPeriodo(intervalo, lancamentos, { comRodape }, local) {
     </section>`;
 }
 
-function grupoDeLancamentos(tipo, { primeiroDia, ultimoDia }, itens, local) {
+function grupoDeLancamentos(tipo, { primeiroDia, ultimoDia }, itens, semValorAberto, local) {
   const { t } = local;
+  const comValor = itens.filter(temValor);
+  const aMostra = comValor.length > 0 ? comValor : itens;
+  const recolhidos = comValor.length > 0 ? itens.filter((item) => !temValor(item)) : [];
   const textos = TEXTOS_DO_GRUPO[tipo];
   return `
     <div class="grupo grupo--${tipo}">
@@ -207,10 +213,19 @@ function grupoDeLancamentos(tipo, { primeiroDia, ultimoDia }, itens, local) {
       </div>
       <ul class="lista-lancamentos">
         ${itens.length === 0 ? `<li class="lista-vazia">${t('mes.nenhumLancamento')}</li>` : ''}
-        ${itens.map((lancamento) => linhaDoLancamento(lancamento, local)).join('')}
+        ${linhas(aMostra, local)}
       </ul>
+      ${recolhidos.length === 0 ? '' : `
+      <details class="sem-valor" data-tipo="${tipo}" ${semValorAberto[tipo] ? 'open' : ''}>
+        <summary>${t('mes.semValor', { n: recolhidos.length })}</summary>
+        <ul class="lista-lancamentos">${linhas(recolhidos, local)}</ul>
+      </details>`}
     </div>`;
 }
+
+const temValor = ({ valorCentavos }) => valorCentavos > 0;
+
+const linhas = (lancamentos, local) => lancamentos.map((lancamento) => linhaDoLancamento(lancamento, local)).join('');
 
 function linhaDoLancamento(lancamento, { t, formatarParaEdicao, valoresEstaoOcultos }) {
   const { id, descricao, valorCentavos, dia, pago, categoria } = lancamento;
@@ -224,12 +239,19 @@ function linhaDoLancamento(lancamento, { t, formatarParaEdicao, valoresEstaoOcul
     <li class="lancamento ${estaPago(lancamento) ? 'lancamento--pago' : ''}" data-id="${escaparHtml(id)}">
       ${marcador}
       <input class="campo-descricao" value="${nome}" aria-label="${t('lancamento.descricao')}" enterkeyhint="done" ${travado}>
-      <span class="lancamento__dia">${t('lancamento.dia', { dia })}${marcaDeRepeticao(lancamento, t)}${ehGasto(lancamento) ? etiquetaDaCategoria(nome, categoria, t) : ''}${temVariasFontes() ? etiquetaDaFonte(nome, lancamento, t) : ''}</span>
+      <span class="lancamento__dia">${botaoDeEditar(nome, dia, travado, t)}${marcaDeRepeticao(lancamento, t)}${ehGasto(lancamento) ? etiquetaDaCategoria(nome, categoria, t) : ''}${temVariasFontes() ? etiquetaDaFonte(nome, lancamento, t) : ''}</span>
       <input class="campo-valor" ${valor} inputmode="decimal"
              aria-label="${t('lancamento.valorDe', { descricao: nome })}" enterkeyhint="done" ${travado}>
       <button class="botao-icone botao-excluir" data-acao="excluir"
               aria-label="${t('lancamento.excluirItem', { descricao: nome })}" ${travado}>${ICONE.excluir}</button>
     </li>`;
+}
+
+/** O dia, com um lápis: abre todos os campos do lançamento. */
+function botaoDeEditar(nome, dia, travado, t) {
+  return `
+    <button type="button" class="lancamento__editar" data-acao="editar" ${travado}
+            aria-label="${t('lancamento.editar', { descricao: nome, dia })}">${ICONE.editar}<span>${t('lancamento.dia', { dia })}</span></button>`;
 }
 
 /** Conta que se repete todo mês: uma marca pequena ao lado do dia (a parcela já diz "(2/10)" na descrição). */

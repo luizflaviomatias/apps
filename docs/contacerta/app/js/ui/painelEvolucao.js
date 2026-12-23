@@ -138,7 +138,7 @@ function tabelaMesAMes(anoComparado, { meses }, local) {
   return `
     <section class="cartao">
       <h3>${t('evolucao.tabela')}</h3>
-      <table class="tabela-evolucao">
+      <div class="tabela-rolavel"><table class="tabela-evolucao">
         <thead><tr>
           <th scope="col">${t('evolucao.mes')}</th>
           <th scope="col">${t('evolucao.gasto')}</th>
@@ -154,7 +154,7 @@ function tabelaMesAMes(anoComparado, { meses }, local) {
             ${comparando ? celulaDeDiferenca(mes.diferencaDoAnoComparadoCentavos, local) : ''}
           </tr>`).join('')}
         </tbody>
-      </table>
+      </table></div>
     </section>`;
 }
 

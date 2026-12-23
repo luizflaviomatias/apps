@@ -90,6 +90,18 @@ export function criarAnoConformePlanilha(ano, gerarId, { idioma = IDIOMA.PORTUGU
   return Array.from({ length: MESES_NO_ANO }, (_, mes) => criarMesConformePlanilha(grupos, ano, mes, gerarId));
 }
 
+/** Contas que quase todo mundo tem, pela posição em `gastosDaPrimeiraQuinzena`: moradia, internet, mercado, água, celular, cartão, plano de saúde. */
+const CONTAS_DO_PRIMEIRO_USO = [0, 4, 5, 6, 7, 8, 9];
+
+/** As linhas do modelo que a pessoa pode preencher já na primeira abertura, pelo nome que elas têm nos meses. */
+export function linhasDoPrimeiroUso({ idioma, modo }) {
+  const nomes = NOMES_POR_IDIOMA[idioma];
+  return {
+    recebimentos: modo === MODO.MENSAL ? [nomes.salarioMensal] : [nomes.salario, nomes.adiantamento],
+    gastos: CONTAS_DO_PRIMEIRO_USO.map((posicao) => nomes.gastosDaPrimeiraQuinzena[posicao]),
+  };
+}
+
 /** A linha da reserva que o modelo traz e a pessoa nunca preencheu: dá lugar ao lançamento da reserva do planejamento. */
 export function ehLinhaVaziaDaReserva({ descricao, valorCentavos, pago, plano }) {
   const nomesDaReserva = Object.values(NOMES_POR_IDIOMA).map(({ reserva }) => reserva);

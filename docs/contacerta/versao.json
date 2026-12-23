@@ -1,21 +1,21 @@
 {
   "formato": 1,
   "app": "contacerta",
-  "versao": "3.24.1",
-  "publicadaEm": "2026-12-23T14:31:12Z",
-  "fonteSha256": "6b8712b82ac08e5f6d9a9ba504b116a72534d9fdadd8205044e9639d39be6aee",
+  "versao": "3.25.0",
+  "publicadaEm": "2026-12-23T15:18:19Z",
+  "fonteSha256": "bd88274c250482f32454d0db4e9921b0d11654d92101fc00661f65b93cf5cb4b",
   "android": {
-    "versao": "3.24.0",
-    "codigo": 32400,
+    "versao": "3.25.0",
+    "codigo": 32500,
     "versaoMinima": "3.17.0",
-    "sha256": "e9957915ceacf7768f86f538251146a1c39b904ab05d9addf66a2516e09c5747",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.24.0-apk/LivreSim-3.24.0.apk",
-    "tamanho": 19965593
+    "sha256": "bb271acdf8744ff258f79e323cc5b4aba4b2b76ee8bf4de3e98188da197e4540",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.25.0-apk/LivreSim-3.25.0.apk",
+    "tamanho": 19991969
   },
   "web": {
-    "sha256": "6525c8f86aa07985a096f0fd7f1e0242d086146c4788b39fc413fb812230245c",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.24.1/LivreSim-web-3.24.1.zip",
-    "tamanho": 484662
+    "sha256": "98eee6856f8592891f62ef2e0f0cbd826cce52ebc2c753c6aebd9c973a0427c7",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/contacerta-v3.25.0/LivreSim-web-3.25.0.zip",
+    "tamanho": 504516
   },
   "ios": {
     "tipo": "pwa",

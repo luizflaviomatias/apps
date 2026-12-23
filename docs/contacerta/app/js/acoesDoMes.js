@@ -1,14 +1,18 @@
 import {
   MESES_NO_ANO, adicionarLancamento, alterarLancamento, categorizarGastosSemCategoria, copiarLancamentosParaMes,
-  criarLancamento, diaSugerido, ehMesPosterior, mesclarCopiaNoDestino, mesesSeguintes, parcelarCompra, removerLancamento, repetirNosMesesSeguintes,
+  criarLancamento, diaSugerido, diasNoMes, ehMesPosterior, mesclarCopiaNoDestino, mesesSeguintes, parcelarCompra, removerLancamento, repetirNosMesesSeguintes,
   trocarFonteDaMesmaConta,
 } from './dominio/orcamento.js';
+import { fonteDoLancamento } from './dominio/fontes.js';
+import { alterarSerieNoMes, ehDeSerie, removerSerieDoMes } from './dominio/serie.js';
 
 const MESES_OFERECIDOS_NA_COPIA = 12;
 /** A conta fixa marcada como "repete todo mês" vai para os 11 meses seguintes (um ano, contando o de hoje). */
 const MESES_DA_RECORRENCIA = 11;
-/** Até onde procurar, nos anos já salvos, as outras vezes de uma conta que trocou de fonte. */
-const ANOS_DA_TROCA_DE_FONTE = 100;
+/** Até onde procurar, nos anos já salvos, as outras vezes de uma conta que mudou. */
+const ANOS_SEGUINTES_PROCURADOS = 100;
+
+const ALCANCE = Object.freeze({ ESTE_MES: 'este', PROXIMOS: 'proximos' });
 
 /** Sem planejamento ligado (nos testes de uma ação só), os lançamentos não têm plano para acompanhar. */
 const SEM_PLANOS = Object.freeze({
@@ -18,17 +22,20 @@ const SEM_PLANOS = Object.freeze({
 });
 
 /**
- * O que a pessoa faz com os lançamentos do mês aberto: incluir, alterar, categorizar, marcar como pago, excluir e copiar.
+ * O que a pessoa faz com os lançamentos do mês aberto: incluir, editar, categorizar, marcar como pago, excluir e copiar.
  * Cada ação salva e pede para a tela se redesenhar; erros de armazenamento são tratados por quem chama.
  * Lançamentos do planejamento avisam `planos`: o pagamento mexe no plano, excluir pula só aquele mês e o que for
  * mudado à mão não é recalculado.
+ * Excluir, copiar e mudar vários meses podem ser desfeitos: `desfazer` guarda como estava e oferece a volta.
+ * `aoMostrarDia(dia)` avisa em que dia o lançamento salvo ficou, para a tela abrir a quinzena dele.
  * `hoje()` dá o dia sugerido para o lançamento novo.
  * `incluirFonte(nome)` cria a fonte de recebimento digitada junto com o lançamento e devolve o id dela.
  * `aoLerCupom` é chamado quando a pessoa escolhe "Ler cupom fiscal" na janela de novo gasto.
  */
 export function criarAcoesDoMes({
   repositorio, mesAberto, hoje, local, gerarId, dialogoLancamento, seletorDeCategoria, dialogoFonte, incluirFonte, dialogoCopia, confirmacao, aviso,
-  aoSalvar, aoDigitarValor, aoLerCupom, planos = SEM_PLANOS,
+  aoSalvar, aoDigitarValor, aoLerCupom, planos = SEM_PLANOS, aoMostrarDia = () => {},
+  desfazer = { marcar: () => undefined, oferecer: (ponto, texto) => aviso.mostrar(texto) },
 }) {
   function lancamentosDoMes() {
     const { ano, mes } = mesAberto();
@@ -82,10 +89,11 @@ export function criarAcoesDoMes({
     const titulo = local.t('categoria.de', { descricao: gasto.descricao });
     const escolha = await seletorDeCategoria.escolher(gasto.categoria, { titulo });
     if (!escolha) return;
+    const ponto = desfazer.marcar();
     salvarMes(alterarLancamento(lancamentosDoMes(), id, { categoria: escolha.categoria }));
     const outrosCategorizados = escolha.categoria ? categorizarIguaisNoAno(gasto.descricao, escolha.categoria) : 0;
-    if (outrosCategorizados > 0) aviso.mostrar(local.t('categoria.aplicadaAosIguais', { n: outrosCategorizados }));
     aoSalvar();
+    if (outrosCategorizados > 0) desfazer.oferecer(ponto, local.t('categoria.aplicadaAosIguais', { n: outrosCategorizados }));
   }
 
   /** @returns {number} quantos gastos receberam a categoria */
@@ -108,38 +116,91 @@ export function criarAcoesDoMes({
     const escolha = await dialogoFonte.abrir(lancamento);
     if (!escolha) return;
     const { fonte, nosProximosMeses } = escolha;
+    const ponto = desfazer.marcar();
     salvarMes(alterarLancamento(lancamentosDoMes(), id, { fonte }));
-    const outrosTrocados = nosProximosMeses ? trocarFonteNosProximosMeses(lancamento, fonte) : 0;
-    if (outrosTrocados > 0) aviso.mostrar(local.t('fontes.aplicadaAosProximos', { n: outrosTrocados }));
+    const outrosTrocados = nosProximosMeses
+      ? mudarProximosMeses((lancamentos) => trocarFonteDaMesmaConta(lancamentos, lancamento, fonte)) : 0;
     aoSalvar();
+    if (outrosTrocados > 0) desfazer.oferecer(ponto, local.t('fontes.aplicadaAosProximos', { n: outrosTrocados }));
   }
 
-  /** @returns {number} quantos lançamentos trocaram de fonte */
-  function trocarFonteNosProximosMeses(modelo, fonte) {
+  /**
+   * Aplica `transformar(lancamentos, mes)` a cada mês já salvo depois do aberto.
+   * @returns {number} quantos lançamentos mudaram ou saíram
+   */
+  function mudarProximosMeses(transformar) {
     const aberto = mesAberto();
-    let trocados = 0;
-    for (const ano of repositorio.anosSalvosEntre(aberto.ano, aberto.ano + ANOS_DA_TROCA_DE_FONTE)) {
-      const meses = repositorio.obterAno(ano);
-      const depois = meses.map((lancamentos, mes) =>
-        (ehMesPosterior({ ano, mes }, aberto) ? trocarFonteDaMesmaConta(lancamentos, modelo, fonte) : lancamentos));
-      const antes = meses.flat();
-      const mudaram = depois.flat().filter((lancamento, indice) => lancamento !== antes[indice]).length;
+    let mudados = 0;
+    for (const ano of repositorio.anosSalvosEntre(aberto.ano, aberto.ano + ANOS_SEGUINTES_PROCURADOS)) {
+      const antes = repositorio.obterAno(ano);
+      const depois = antes.map((lancamentos, mes) =>
+        (ehMesPosterior({ ano, mes }, aberto) ? transformar(lancamentos, { ano, mes }) : lancamentos));
+      const mantidos = new Set(depois.flat());
+      const mudaram = antes.flat().filter((lancamento) => !mantidos.has(lancamento)).length;
       if (mudaram > 0) repositorio.salvarAno(ano, depois);
-      trocados += mudaram;
+      mudados += mudaram;
     }
-    return trocados;
+    return mudados;
   }
 
+  /** Muda qualquer campo do lançamento, inclusive o dia; no que se repete ou é parcelado, também nos próximos meses. */
+  async function editar(id) {
+    const { ano, mes } = mesAberto();
+    const lancamento = acharNoMes(id);
+    const digitado = await dialogoLancamento.abrir({
+      tipo: lancamento.tipo, intervalo: { primeiroDia: 1, ultimoDia: diasNoMes(ano, mes) }, lancamento,
+    });
+    if (!digitado) return;
+    const { novaFonte, repetir, nosProximosMeses, ...dados } = digitado;
+    if (novaFonte) dados.fonte = incluirFonte(novaFonte);
+    const alteracoes = oQueMudou(lancamento, dados);
+    if (Object.keys(alteracoes).length === 0 && !repetir) return;
+
+    const ponto = desfazer.marcar(repetir ? mesesSeguintes({ ano, mes }, MESES_DA_RECORRENCIA).map((seguinte) => seguinte.ano) : []);
+    salvarEdicao(id, { ...alteracoes, ...(repetir ? { recorrencia: gerarId() } : {}) });
+    if (repetir) repetirConta(acharNoMes(id));
+    const outrosMudados = nosProximosMeses
+      ? mudarProximosMeses((lancamentos, seguinte) => alterarSerieNoMes(lancamentos, lancamento, alteracoes, seguinte)) : 0;
+    aoMostrarDia(dados.dia);
+    aoSalvar();
+    desfazer.oferecer(ponto, outrosMudados > 0 ? local.t('serie.alterada', { n: outrosMudados }) : local.t('lancamento.alterado'));
+  }
+
+  /** Trocar categoria ou fonte não faz de um lançamento do planejamento um "ajustado à mão"; valor, dia e nome fazem. */
+  function salvarEdicao(id, { descricao, valorCentavos, dia, ...outras }) {
+    const doPlano = Object.fromEntries(Object.entries({ descricao, valorCentavos, dia }).filter(([, valor]) => valor !== undefined));
+    salvarMes(alterarLancamento(alterarAMao(id, doPlano), id, outras));
+  }
+
+  /** O que se repete pergunta se sai só deste mês ou também dos próximos; o que já foi pago neles fica. */
   async function excluir(id) {
     const lancamento = acharNoMes(id);
-    const confirmou = await confirmacao.perguntar({
-      texto: local.t(lancamento.plano ? 'lancamento.confirmarExclusaoDoPlano' : 'lancamento.confirmarExclusao', { descricao: lancamento.descricao }),
-      rotuloDeConfirmar: local.t('confirmacao.excluir'),
-    });
-    if (!confirmou) return;
+    const alcance = await perguntarOQueExcluir(lancamento);
+    if (!alcance) return;
+    const ponto = desfazer.marcar();
     if (lancamento.plano) planos.pularMes(lancamento, mesAberto());
     salvarMes(removerLancamento(lancamentosDoMes(), id));
+    if (alcance === ALCANCE.PROXIMOS) mudarProximosMeses((lancamentos) => removerSerieDoMes(lancamentos, lancamento));
     aoSalvar();
+    desfazer.oferecer(ponto, local.t('lancamento.excluido', { descricao: lancamento.descricao }));
+  }
+
+  /** @returns {Promise<string | undefined>} um ALCANCE, ou `undefined` se a pessoa desistir */
+  async function perguntarOQueExcluir(lancamento) {
+    const { descricao, plano } = lancamento;
+    if (ehDeSerie(lancamento)) {
+      const resposta = await confirmacao.escolher({
+        texto: local.t('serie.confirmarExclusao', { descricao }),
+        rotuloDeConfirmar: local.t('serie.soEsteMes'),
+        rotuloAlternativo: local.t('serie.esteEOsProximos'),
+      });
+      return { confirmar: ALCANCE.ESTE_MES, alternativa: ALCANCE.PROXIMOS }[resposta];
+    }
+    const confirmou = await confirmacao.perguntar({
+      texto: local.t(plano ? 'lancamento.confirmarExclusaoDoPlano' : 'lancamento.confirmarExclusao', { descricao }),
+      rotuloDeConfirmar: local.t('confirmacao.excluir'),
+    });
+    return confirmou ? ALCANCE.ESTE_MES : undefined;
   }
 
   /**
@@ -159,7 +220,8 @@ export function criarAcoesDoMes({
     if (parcelas > 1) return incluirParcelado({ ...dados, dia }, parcelas);
     const lancamento = criarLancamento({ ...dados, dia, tipo, id: gerarId(), ...(repetir ? { recorrencia: gerarId() } : {}) });
     salvarMes(adicionarLancamento(lancamentosDoMes(), lancamento));
-    if (repetir) repetirConta(lancamento);
+    if (repetir) avisarRepeticao(repetirConta(lancamento));
+    aoMostrarDia(dia);
     aoSalvar();
   }
 
@@ -178,9 +240,11 @@ export function criarAcoesDoMes({
       repositorio.salvarMes(ano, mes, adicionarLancamento(repositorio.obterMes(ano, mes), lancamento));
     }
     aviso.mostrar(local.t('parcelas.lancadas', { n: parcelas }));
+    aoMostrarDia(dados.dia);
     aoSalvar();
   }
 
+  /** @returns {number} quantos meses receberam a conta */
   function repetirConta(lancamento) {
     const meses = repetirNosMesesSeguintes(lancamento, {
       mesDeOrigem: mesAberto(),
@@ -189,7 +253,11 @@ export function criarAcoesDoMes({
       gerarId,
     });
     for (const { ano, mes, lancamentos } of meses) repositorio.salvarMes(ano, mes, lancamentos);
-    aviso.mostrar(local.t('recorrencia.lancada', { n: meses.length }));
+    return meses.length;
+  }
+
+  function avisarRepeticao(meses) {
+    aviso.mostrar(local.t('recorrencia.lancada', { n: meses }));
   }
 
   /** Por padrão, marca os meses que faltam no ano; os do ano seguinte ficam disponíveis, desmarcados. */
@@ -200,16 +268,24 @@ export function criarAcoesDoMes({
     const destinos = await dialogoCopia.abrir({ origem, opcoes });
     if (!destinos) return;
 
+    const ponto = desfazer.marcar(destinos.map(({ ano }) => ano));
     const lancamentosDaOrigem = lancamentosDoMes();
     for (const destino of destinos) {
       const copias = copiarLancamentosParaMes(lancamentosDaOrigem, { origem, destino, gerarId });
       repositorio.salvarMes(destino.ano, destino.mes, mesclarCopiaNoDestino(repositorio.obterMes(destino.ano, destino.mes), copias));
     }
-    aviso.mostrar(local.t('copia.concluida', { n: destinos.length }));
     aoSalvar();
+    desfazer.oferecer(ponto, local.t('copia.concluida', { n: destinos.length }));
   }
 
   return {
-    lancamentosDoMes, alterarValor, alterarDescricao, categorizar, trocarFonte, marcarPagamento, marcarPagamentoEm, excluir, incluir, copiarParaMesesSeguintes,
+    lancamentosDoMes, alterarValor, alterarDescricao, categorizar, trocarFonte, marcarPagamento, marcarPagamentoEm, editar, excluir, incluir, copiarParaMesesSeguintes,
   };
+}
+
+/** Só os campos que a pessoa mudou: ao valer para os próximos meses, o resto de cada mês fica como está. */
+function oQueMudou(lancamento, { descricao, valorCentavos, dia, categoria, fonte }) {
+  const antes = { ...lancamento, fonte: fonteDoLancamento(lancamento) };
+  const depois = { descricao: descricao.trim(), valorCentavos, dia, categoria, fonte };
+  return Object.fromEntries(Object.entries(depois).filter(([campo, valor]) => antes[campo] !== valor));
 }

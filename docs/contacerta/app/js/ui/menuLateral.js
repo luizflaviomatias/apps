@@ -1,5 +1,5 @@
 /**
- * Menu lateral (hambúrguer) que desliza da direita. Cada opção tem `data-tela`;
+ * Menu lateral ("Mais", na barra inferior) que desliza da direita. Cada opção tem `data-tela`;
  * ao escolher, o menu fecha e avisa `aoEscolherTela(nome)`. Toque fora do painel também fecha.
  * Botões com `data-preferencia` e `data-valor` avisam `aoAlterarPreferencia(nome, valor)` e
  * deixam o menu aberto, para a pessoa ver o efeito da escolha.
@@ -25,7 +25,10 @@ export function criarMenuLateral(dialogo, botaoDeAbrir, { aoEscolherTela, aoAlte
 
   function marcarTelaAtual(nome) {
     for (const opcao of dialogo.querySelectorAll('[data-tela]')) {
-      opcao.toggleAttribute('aria-current', opcao.dataset.tela === nome);
+      const ehAtual = opcao.dataset.tela === nome;
+      opcao.toggleAttribute('aria-current', ehAtual);
+      const secao = opcao.closest('details');
+      if (ehAtual && secao) secao.open = true;
     }
   }
 

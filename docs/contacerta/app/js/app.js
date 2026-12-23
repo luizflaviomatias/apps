@@ -3,6 +3,7 @@ import { criarAcoesDasCategorias } from './acoesDasCategorias.js';
 import { criarAcoesDasFontes } from './acoesDasFontes.js';
 import { criarAcoesDasTarefas } from './acoesDasTarefas.js';
 import { criarAcoesDoCupom } from './acoesDoCupom.js';
+import { criarAcessoAoApp } from './acessoAoApp.js';
 import { criarAcoesDoMes } from './acoesDoMes.js';
 import { criarAcoesDoPlanejamento } from './acoesDoPlanejamento.js';
 import { criarAgendadorDeAvisos, criarAgendadorSemNotificacoes } from './agendadorDeAvisos.js';
@@ -20,7 +21,7 @@ import {
   TEMPO_LIMITE_DAS_CONSULTAS_MS, criarBuscasNoNavegador, criarConsultaDaSefaz, criarConsultaDeCnpj,
 } from './dados/consultasDoCupom.js';
 import { criarBuscaDaCotacao, criarBuscaNaAwesomeApi, criarCotacaoDoDolar } from './dados/cotacaoDoDolar.js';
-import { criarAnoConformePlanilha, ehLinhaVaziaDaReserva } from './dados/modeloPlanilha.js';
+import { criarAnoConformePlanilha, ehLinhaVaziaDaReserva, linhasDoPrimeiroUso } from './dados/modeloPlanilha.js';
 import {
   AVISOS, HORARIOS_DOS_AVISOS, PRAZOS_DO_BLOQUEIO_EM_MINUTOS, criarPreferencias, existemPreferenciasSalvas,
 } from './dados/preferencias.js';
@@ -41,7 +42,7 @@ import { usarFontes } from './dominio/fontes.js';
 import { resumirGastosPorCategoria } from './dominio/gastosPorCategoria.js';
 import { corrigirPelaInflacao, inflacaoEntreAnos } from './dominio/inflacao.js';
 import {
-  MODO, deslocarMes, lancamentosDoIntervalo, mesesSeguintes, periodoDoDia, periodosDoMes, resumirAno, retirarCategorias,
+  MODO, TIPO, deslocarMes, diasNoMes, lancamentosDoIntervalo, mesesSeguintes, periodoDoDia, periodosDoMes, resumirAno, retirarCategorias,
   sobraDosMesesAnteriores, totalizar,
 } from './dominio/orcamento.js';
 import {
@@ -52,6 +53,7 @@ import { detalharPorFonte, sobraAnteriorPorFonte, totalizarPorFonte } from './do
 import { SITUACAO_DA_TAREFA, organizarTarefas } from './dominio/tarefas.js';
 import { aplicarTextosNaPagina, criarLocalizacao } from './i18n/localizacao.js';
 import { criarBuscaDeLicenca, criarLicenciamento } from './licenciamento.js';
+import { criarDesfazer } from './desfazer.js';
 import { criarNavegacao } from './navegacao.js';
 import { criarArquivosDeBackup, obterPluginsDoBackup } from './plataforma/arquivosDeBackup.js';
 import { criarAtualizacaoNativa, obterPluginDeAtualizacao } from './plataforma/atualizacaoNativa.js';
@@ -63,8 +65,11 @@ import {
 import { criarBotaoVoltarNativo, obterPluginDoBotaoVoltar } from './plataforma/botaoVoltarNativo.js';
 import { criarNotificacoesNativas, obterPluginDeNotificacoes } from './plataforma/notificacoesNativas.js';
 import { criarPlanosNosMeses } from './planosNosMeses.js';
+import { preencherPrimeirosMeses } from './primeiroUso.js';
 import { criarTratamentoDeErros } from './tratamentoDeErros.js';
+import { criarTesteGratis } from './testeGratis.js';
 import { criarAviso } from './ui/aviso.js';
+import { criarBarraInferior, esconderBarraComTeclado } from './ui/barraInferior.js';
 import { criarBotaoDeValores } from './ui/botaoDeValores.js';
 import { criarConviteDeAvisos } from './ui/conviteDeAvisos.js';
 import { criarDialogoConfirmacao } from './ui/dialogoConfirmacao.js';
@@ -77,6 +82,7 @@ import { criarSeletorDeCategoria } from './ui/seletorDeCategoria.js';
 import { criarFaixaDeAtualizacao } from './ui/faixaDeAtualizacao.js';
 import { criarFaixaDeTetos } from './ui/faixaDeTetos.js';
 import { criarFaixaDeVencimentos } from './ui/faixaDeVencimentos.js';
+import { criarFaixaDoTeste } from './ui/faixaDoTeste.js';
 import { criarFaixaDoDolar } from './ui/faixaDoDolar.js';
 import { criarGradeDoMes } from './ui/gradeDoMes.js';
 import { criarMenuLateral } from './ui/menuLateral.js';
@@ -89,6 +95,7 @@ import { criarPainelGraficoDeGastos } from './ui/painelGraficoDeGastos.js';
 import { VISAO, criarPainelPorFonte } from './ui/painelPorFonte.js';
 import { criarPainelTarefas } from './ui/painelTarefas.js';
 import { criarRastro } from './ui/rastro.js';
+import { criarResumoDoMes } from './ui/resumoDoMes.js';
 import { criarSeletorDeIdioma } from './ui/seletorDeIdioma.js';
 import { criarSeletorDeMes } from './ui/seletorDeMes.js';
 import { criarSeletorDeModo } from './ui/seletorDeModo.js';
@@ -99,6 +106,7 @@ import { criarTelaCategorias } from './ui/telaCategorias.js';
 import { criarTelaFontes } from './ui/telaFontes.js';
 import { criarTelaDeBloqueio } from './ui/telaDeBloqueio.js';
 import { AREA, criarTelaPlanejamento } from './ui/telaPlanejamento.js';
+import { criarTelaPlanos } from './ui/telaPlanos.js';
 import { VERSAO_DO_APP } from './versao.js';
 
 const elemento = (id) => document.getElementById(id);
@@ -150,6 +158,7 @@ const licenciamento = criarLicenciamento({
   linkDoStripe: LINK_DE_ASSINATURA,
   buscarLicenca: criarBuscaDeLicenca(ENDERECO_DO_EMISSOR_DE_LICENCAS),
 });
+const acesso = criarAcessoAoApp({ licenciamento, testeGratis: criarTesteGratis({ armazenamento }) });
 const pluginDeNotificacoes = obterPluginDeNotificacoes();
 const notificacoes = pluginDeNotificacoes && criarNotificacoesNativas(pluginDeNotificacoes);
 const agendador = notificacoes
@@ -176,6 +185,8 @@ const MESES_DE_COMPROMISSO = 12;
 const MOEDA_DO_IPCA = 'BRL';
 
 const estado = {
+  /** Dias que faltam do teste grátis; sem valor para quem assina. */
+  diasDeTeste: undefined,
   ano: hojeNaAbertura.ano,
   mes: hojeNaAbertura.mes,
   periodo: periodoDoDia(modoDeControle(), hojeNaAbertura.dia),
@@ -208,6 +219,9 @@ const planosNosMeses = criarPlanosNosMeses({
 const acoesDasFontes = criarAcoesDasFontes({
   repositorio: repositorioDeFontes, gerarId, local, confirmacao, aviso, aoSalvar: () => navegacao.renderizarTelaAtual(),
 });
+const desfazer = criarDesfazer({
+  repositorio, repositorioDoPlanejamento, hoje: relogio.hoje, aviso, local, aoDesfazer: atualizarMesesETela,
+});
 const acoes = criarAcoesDoMes({
   repositorio,
   planos: planosNosMeses,
@@ -222,8 +236,10 @@ const acoes = criarAcoesDoMes({
   dialogoCopia: criarDialogoCopia(elemento('dialogo-copia'), { local }),
   confirmacao,
   aviso,
+  desfazer,
+  aoMostrarDia: (dia) => { estado.periodo = periodoDoDia(modoDeControle(), dia); },
   aoSalvar: atualizarMesesETela,
-  aoDigitarValor: (lancamentos) => { grade.atualizarTotais(lancamentos); reagendarAvisos(); },
+  aoDigitarValor: (lancamentos) => { desfazer.retirar(); atualizarTotaisDoMes(lancamentos); reagendarAvisos(); },
   aoLerCupom: () => acoesDoCupom.lerCupom(),
 });
 
@@ -260,7 +276,7 @@ const acoesDasCategorias = criarAcoesDasCategorias({
   local,
   confirmacao,
   aviso,
-  aoSalvar: () => { navegacao.renderizarTelaAtual(); reagendarAvisos(); },
+  aoSalvar: () => { desfazer.retirar(); navegacao.renderizarTelaAtual(); reagendarAvisos(); },
 });
 /** Leitura de cupom fiscal: no APK com os plugins do cupom, leitor do Google, texto da foto e HTTP nativo. */
 const pluginsDoCupom = obterPluginsDoCupom();
@@ -287,7 +303,7 @@ const acoesDoCupom = criarAcoesDoCupom({
   local,
   confirmacao,
   aviso,
-  aoSalvar: () => { navegacao.renderizarTelaAtual(); reagendarAvisos(); },
+  aoSalvar: () => { desfazer.retirar(); navegacao.renderizarTelaAtual(); reagendarAvisos(); },
 });
 
 const telaCategorias = criarTelaCategorias(elemento('painel-categorias'), {
@@ -340,8 +356,10 @@ const conviteDeAvisos = criarConviteDeAvisos(elemento('convite-avisos'), {
 const seletorDeMes = criarSeletorDeMes(elemento('seletor-mes'), {
   local,
   aoSelecionarMes: proteger((mes) => mudarMes({ mes })),
+  aoDeslocarMes: proteger(deslocarMesAberto),
   aoTrocarAno: proteger((deslocamento) => mudarMes({ ano: estado.ano + deslocamento })),
 });
+const resumoDoMes = criarResumoDoMes(elemento('resumo-do-mes'), { local });
 const grade = criarGradeDoMes(elemento('grade-do-mes'), {
   local,
   aoAlterarValor: proteger(acoes.alterarValor),
@@ -349,6 +367,7 @@ const grade = criarGradeDoMes(elemento('grade-do-mes'), {
   aoMarcarPagamento: proteger(acoes.marcarPagamento),
   aoCategorizar: proteger(acoes.categorizar),
   aoTrocarFonte: proteger(acoes.trocarFonte),
+  aoEditar: proteger(acoes.editar),
   aoExcluir: proteger(acoes.excluir),
   aoAdicionar: proteger(acoes.incluir),
   aoTrocarPeriodo: (periodo) => { estado.periodo = periodo; navegacao.renderizarTelaAtual(); },
@@ -379,15 +398,28 @@ const painelEvolucao = criarPainelEvolucao(elemento('painel-evolucao'), {
 });
 const painelAnual = criarPainelAnual(elemento('painel-anual'), { local, aoTrocarAno: proteger(deslocarAnoDoPainel) });
 const telaBoasVindas = criarTelaBoasVindas(elemento('tela-boas-vindas'), {
-  local, aoEscolherModo: (modo) => { alterarPreferencia('modo', modo); navegacao.abrirTela('mes'); },
+  local,
+  linhasDoModelo: () => linhasDoPrimeiroUso(modeloDoAnoNovo()),
+  aoEscolherModo: (modo) => alterarPreferencia('modo', modo),
+  aoConcluir: proteger(comecarComOsValores),
+  emTeste,
 });
 const telaAssinatura = criarTelaAssinatura(elemento('tela-assinatura'), {
-  local, licenciamento, documentosLegais: DOCUMENTOS_LEGAIS, aoLiberar: () => navegacao.liberarEAbrir(primeiraTela()),
+  local, licenciamento, documentosLegais: DOCUMENTOS_LEGAIS, emTeste,
+  aoLiberar: () => { marcarTeste(undefined); navegacao.liberarEAbrir(primeiraTela()); },
+  aoContinuarTeste: () => navegacao.abrirTela('mes'),
 });
+const faixaDoTeste = criarFaixaDoTeste(elemento('faixa-teste'), { local, aoAssinar: () => navegacao.abrirTela('assinatura') });
 const menuLateral = criarMenuLateral(elemento('menu-lateral'), elemento('botao-menu'), {
   aoEscolherTela: (nome) => navegacao.abrirTela(nome),
   aoAlterarPreferencia: escolherNoMenu,
 });
+const barraInferior = criarBarraInferior(elemento('barra-inferior'), {
+  aoEscolherTela: (nome) => navegacao.abrirTela(nome),
+  aoLancarGasto: proteger(lancarGasto),
+});
+if (window.visualViewport) esconderBarraComTeclado(elemento('barra-inferior'), window.visualViewport);
+const telaPlanos = criarTelaPlanos(elemento('painel-planos'), { local, aoEscolherTela: (nome) => navegacao.abrirTela(nome) });
 const seletorDeIdioma = criarSeletorDeIdioma(elemento('seletor-de-idioma'), {
   local, aoEscolherIdioma: (idioma) => alterarPreferencia('idioma', idioma),
 });
@@ -411,6 +443,7 @@ const navegacao = criarNavegacao({
     tarefas: { renderizar: proteger(renderizarTelaDasTarefas) },
     backup: { renderizar: renderizarBackup, aoAbrir: atualizarDataDoUltimoBackup },
     contas: { renderizar: proteger(renderizarContas) },
+    planos: { renderizar: proteger(renderizarPlanos) },
     [AREA.RESERVA]: { renderizar: proteger(renderizarReserva) },
     [AREA.TETOS]: { renderizar: proteger(renderizarTetos) },
     [AREA.DIVIDAS]: { renderizar: proteger(renderizarDividas) },
@@ -425,12 +458,13 @@ const navegacao = criarNavegacao({
   },
   secoes: document.querySelectorAll('[data-tela-conteudo]'),
   topo: document.querySelector('.topo'),
-  aoTrocarTela: (nome) => { menuLateral.marcarTelaAtual(nome); rastro.renderizar(nome); },
+  aoTrocarTela: (nome) => { menuLateral.marcarTelaAtual(nome); barraInferior.marcarTelaAtual(nome); rastro.renderizar(nome); },
   telaInicial: 'mes',
   bloqueadaEm: 'assinatura',
 });
 
 elemento('botao-copiar-mes').addEventListener('click', proteger(acoes.copiarParaMesesSeguintes));
+elemento('botao-assinar').addEventListener('click', () => { elemento('menu-lateral').close(); navegacao.abrirTela('assinatura'); });
 elemento('botao-tarefas').addEventListener('click', () => navegacao.abrirTela('tarefas'));
 elemento('botao-contas').addEventListener('click', () => navegacao.abrirTela('contas'));
 document.querySelector('.conteudo').addEventListener('click', (evento) => {
@@ -503,14 +537,15 @@ function renderizarMes() {
     mesSelecionado: estado.mes,
     mesAtual: estado.ano === hoje.ano ? hoje.mes : undefined,
   });
-  elemento('titulo-mes').textContent = local.mesEAno(estado);
+  const lancamentos = acoes.lancamentosDoMes();
+  resumoDoMes.renderizar({ lancamentos, sobraAnterior: sobraDosMesesAnteriores(mesesDoAno, estado.mes) });
+  renderizarFaltaPagar(lancamentos);
   grade.renderizar({
     modo: modoDeControle(),
     ano: estado.ano,
     mes: estado.mes,
-    lancamentos: acoes.lancamentosDoMes(),
+    lancamentos,
     periodoAtivo: estado.periodo,
-    sobraAnterior: sobraDosMesesAnteriores(mesesDoAno, estado.mes),
     sobraAnteriorPorFonte: sobraAnteriorPorFonte(mesesDoAno, estado.mes),
   });
   renderizarResumoDasTarefas();
@@ -527,6 +562,21 @@ function renderizarTelaDasTarefas() {
 
 function tarefasAbertas() {
   return organizarTarefas(acoesDasTarefas.tarefas()).abertas;
+}
+
+/** Durante a digitação de um valor: a lista não é redesenhada, para o campo não perder o foco. */
+function atualizarTotaisDoMes(lancamentos) {
+  resumoDoMes.atualizar(lancamentos);
+  grade.atualizarTotais(lancamentos);
+  renderizarFaltaPagar(lancamentos);
+}
+
+/** No atalho "Contas a pagar": quanto falta, ou que está tudo pago. Mês sem conta com valor não diz nada. */
+function renderizarFaltaPagar(lancamentos) {
+  const { totalEmAberto, totalDoMes } = resumirContasAPagar(lancamentos, estado, relogio.hoje());
+  const faltaPagar = elemento('falta-pagar');
+  faltaPagar.hidden = totalDoMes === 0;
+  faltaPagar.textContent = totalEmAberto === 0 ? local.t('contas.tudoPago') : local.t('mes.faltaPagar', { valor: local.formatarMoeda(totalEmAberto) });
 }
 
 /** Quantas tarefas faltam: no menu, abaixo de "Tarefas", e no contador do botão Tarefas da tela do mês. */
@@ -650,6 +700,7 @@ function situacaoAtualDaReserva() {
 
 /** Depois de mudar lançamentos ou o planejamento: os planos acompanham, a tela se redesenha e os avisos são refeitos. */
 function atualizarMesesETela() {
+  desfazer.retirar();
   planosNosMeses.sincronizar();
   navegacao.renderizarTelaAtual();
   reagendarAvisos();
@@ -664,6 +715,26 @@ function prepararAno(ano) {
 /** O que os formulários dos planos usam para sugerir quinzena, dia e primeiro mês. */
 function baseDosPlanos() {
   return { modo: modoDeControle(), hoje: relogio.hoje() };
+}
+
+/** O "+" da barra: o gasto entra no mês aberto, em qualquer dia dele, e a tela do mês mostra o resultado. */
+function lancarGasto() {
+  navegacao.abrirTela('mes');
+  return acoes.incluir(TIPO.DESPESA, { primeiroDia: 1, ultimoDia: diasNoMes(estado.ano, estado.mes) });
+}
+
+/** Fim do primeiro uso: os meses recebem o que foi respondido, e o app abre no mês de hoje. */
+function comecarComOsValores(valores) {
+  preencherPrimeirosMeses(valores, { repositorio, hoje: relogio.hoje(), gerarId });
+  navegacao.abrirTela('mes');
+  reagendarAvisos();
+}
+
+function renderizarPlanos() {
+  const { tetos, dividas, objetivos } = acoesDoPlanejamento.planejamento();
+  telaPlanos.renderizar({
+    reserva: situacaoAtualDaReserva(), tetos: avaliarTetos(tetos, acoes.lancamentosDoMes()), dividas: resumirDividas(dividas), objetivos,
+  });
 }
 
 /** A reserva é medida pelo básico dos últimos meses. */
@@ -971,15 +1042,44 @@ function primeiraTela() {
   return preferencias.precisaEscolherModo() ? 'boas-vindas' : 'mes';
 }
 
-/** Com assinatura em dia, abre o app; sem ela, fica na tela de assinatura (os dados continuam guardados). */
-async function abrirConformeAssinatura() {
-  const resultado = await licenciamento.verificar();
+function emTeste() {
+  return estado.diasDeTeste !== undefined;
+}
+
+/** Faixa do mês e menu: no teste, o menu oferece assinar; assinando, gerenciar a assinatura. */
+function marcarTeste(diasDeTeste) {
+  estado.diasDeTeste = diasDeTeste;
+  faixaDoTeste.renderizar(diasDeTeste);
+  elemento('opcao-assinar').hidden = !emTeste();
+  elemento('opcao-gerenciar-assinatura').hidden = emTeste();
+}
+
+/** Com assinatura em dia ou no teste grátis, abre o app; senão, fica na tela de assinatura (os dados continuam guardados). */
+async function abrirConformeAcesso() {
+  const resultado = await acesso.conferir();
+  marcarTeste(resultado.diasDeTeste);
   if (resultado.ok) {
     navegacao.liberarEAbrir(primeiraTela());
+    if (emTeste()) procurarAssinatura();
     return;
   }
   telaAssinatura.mostrar(resultado);
   navegacao.bloquearEm('assinatura');
+}
+
+/** Quem pagou durante o teste sai dele sozinho, sem precisar tocar em "Já assinei". */
+async function procurarAssinatura() {
+  const resultado = await licenciamento.renovar();
+  if (resultado.ok) marcarTeste(undefined);
+}
+
+/** O app pode ficar dias aberto em segundo plano: na volta, o teste pode ter andado ou acabado. */
+async function revisarTeste() {
+  if (!emTeste()) return;
+  const resultado = await acesso.conferir();
+  if (!resultado.ok) return abrirConformeAcesso();
+  marcarTeste(resultado.diasDeTeste);
+  if (emTeste()) procurarAssinatura();
 }
 
 const bloqueioDoApp = prepararBloqueio();
@@ -988,12 +1088,14 @@ mostrarVersaoDoApp();
 preencherLinksDoMenu();
 aplicarPreferencias(preferencias.obter());
 proteger(planosNosMeses.sincronizar)();
-abrirConformeAssinatura().then(avisarDoNomeNovo);
+abrirConformeAcesso().then(avisarDoNomeNovo);
 avisarSeRestaurou();
 registrarFuncionamentoOffline();
 prepararAvisosNoCelular();
 verificarAtualizacao();
 atualizarCotacaoDoDolar();
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') atualizarCotacaoDoDolar();
+  if (document.visibilityState !== 'visible') return;
+  atualizarCotacaoDoDolar();
+  revisarTeste();
 });

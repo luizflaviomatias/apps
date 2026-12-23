@@ -17,6 +17,7 @@ export const MOTIVO = Object.freeze({
   OUTRO_APP: 'outro-app',
   OUTRO_APARELHO: 'outro-aparelho',
   EXPIRADA: 'expirada',
+  TESTE_ENCERRADO: 'teste-encerrado',
 });
 
 /**

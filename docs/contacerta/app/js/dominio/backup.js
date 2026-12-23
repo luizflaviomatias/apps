@@ -20,10 +20,11 @@ const CHAVE_DAS_LOJAS = 'contacerta:lojas';
 const MESES_NO_ANO = 12;
 const ANO_NA_CHAVE = /^\d{4}$/;
 
-/** Código do aparelho e licença: vão só para o backup do Google, nunca para o arquivo exportado. */
+/** Código do aparelho, licença e início do teste grátis: vão só para o backup do Google, nunca para o arquivo exportado. */
 export const CHAVES_DA_IDENTIDADE = Object.freeze({
   codigoDoAparelho: 'contacerta:codigoDoAparelho',
   licenca: 'contacerta:licenca',
+  inicioDoTeste: 'contacerta:inicioDoTeste',
 });
 
 export const MOTIVO_DA_RECUSA = Object.freeze({
@@ -131,6 +132,7 @@ export function montarIdentidade(entradas, { versaoDoApp, geradoEm }) {
     geradoEm,
     codigoDoAparelho: entradas[CHAVES_DA_IDENTIDADE.codigoDoAparelho] ?? null,
     licenca: entradas[CHAVES_DA_IDENTIDADE.licenca] ?? null,
+    inicioDoTeste: entradas[CHAVES_DA_IDENTIDADE.inicioDoTeste] ?? null,
   };
 }
 

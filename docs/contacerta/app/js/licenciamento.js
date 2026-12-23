@@ -73,6 +73,8 @@ export function criarLicenciamento({ armazenamento, chavePublica, linkDoStripe, 
 
   return {
     codigoDoAparelho,
+    /** Já assinou neste aparelho, mesmo que a licença tenha vencido. */
+    temLicencaGuardada: () => armazenamento.getItem(CHAVE_DA_LICENCA) !== null,
     verificar,
     renovar,
     /** Chave colada à mão (ex.: recebida por mensagem), para quando o app não alcança o emissor. */

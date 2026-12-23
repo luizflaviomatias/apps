@@ -3,7 +3,7 @@ import { ehCotacaoDoDia, momentoDaCotacao } from '../dominio/cotacaoDoDolar.js';
 const SETA = { subiu: '▲', caiu: '▼', igual: '=' };
 
 /**
- * Faixa no topo da tela do mês: valor do dólar, variação do dia e se a cotação é parcial (mercado aberto) ou do fechamento.
+ * Linha discreta no fim da tela do mês: valor do dólar, variação do dia e se a cotação é parcial (mercado aberto) ou do fechamento.
  * O momento sai do horário da cotação, com a mesma regra para a cotação ao vivo e para a do site.
  * A variação fica em cor neutra (as cores do app já significam entrou, pago e negativo).
  * Cotação que não é de hoje (sem internet, fim de semana, feriado) mostra a data em destaque.
