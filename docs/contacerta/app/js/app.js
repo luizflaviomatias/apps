@@ -12,6 +12,7 @@ import {
 } from './ambiente.js';
 import { criarAtualizador, criarBuscaDeAnuncio } from './atualizador.js';
 import { criarBackupDoApp, observarMudancasDoBackup } from './backupDoApp.js';
+import { criarBotaoVoltar } from './botaoVoltar.js';
 import { criarBloqueioDoApp } from './bloqueioDoApp.js';
 import { criarAvisoDispensado } from './dados/avisoDispensado.js';
 import { criarAvisoDoNomeNovo } from './dados/avisoDoNomeNovo.js';
@@ -59,6 +60,7 @@ import { criarBloqueioNativo, obterPluginsDoBloqueio } from './plataforma/bloque
 import {
   criarBuscasNativas, criarLeitorDeCupom, criarSeletorDeFoto, obterPluginsDoCupom,
 } from './plataforma/leitorDeCupom.js';
+import { criarBotaoVoltarNativo, obterPluginDoBotaoVoltar } from './plataforma/botaoVoltarNativo.js';
 import { criarNotificacoesNativas, obterPluginDeNotificacoes } from './plataforma/notificacoesNativas.js';
 import { criarPlanosNosMeses } from './planosNosMeses.js';
 import { criarTratamentoDeErros } from './tratamentoDeErros.js';
@@ -210,6 +212,7 @@ const acoes = criarAcoesDoMes({
   repositorio,
   planos: planosNosMeses,
   mesAberto: () => ({ ano: estado.ano, mes: estado.mes }),
+  hoje: relogio.hoje,
   local,
   gerarId,
   dialogoLancamento: criarDialogoLancamento(elemento('dialogo-lancamento'), { local, seletorDeCategoria }),
@@ -423,6 +426,7 @@ const navegacao = criarNavegacao({
   secoes: document.querySelectorAll('[data-tela-conteudo]'),
   topo: document.querySelector('.topo'),
   aoTrocarTela: (nome) => { menuLateral.marcarTelaAtual(nome); rastro.renderizar(nome); },
+  telaInicial: 'mes',
   bloqueadaEm: 'assinatura',
 });
 
@@ -823,6 +827,18 @@ function prepararBloqueio() {
   return bloqueio;
 }
 
+function prepararBotaoVoltar() {
+  const plugin = obterPluginDoBotaoVoltar();
+  if (!plugin) return;
+  const botaoVoltar = criarBotaoVoltarNativo(plugin);
+  botaoVoltar.aoVoltar(criarBotaoVoltar({
+    estaBloqueado: () => 'bloqueado' in document.documentElement.dataset,
+    seletorDeIdioma,
+    navegacao,
+    minimizar: botaoVoltar.minimizar,
+  }));
+}
+
 // ── Backup ──────────────────────────────────────────────────────────────────
 /**
  * No app instalado: a opção Backup aparece no menu, o primeiro backup sai logo depois de abrir (quem acabou
@@ -967,6 +983,7 @@ async function abrirConformeAssinatura() {
 }
 
 const bloqueioDoApp = prepararBloqueio();
+prepararBotaoVoltar();
 mostrarVersaoDoApp();
 preencherLinksDoMenu();
 aplicarPreferencias(preferencias.obter());

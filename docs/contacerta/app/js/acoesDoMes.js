@@ -1,6 +1,6 @@
 import {
   MESES_NO_ANO, adicionarLancamento, alterarLancamento, categorizarGastosSemCategoria, copiarLancamentosParaMes,
-  criarLancamento, ehMesPosterior, mesclarCopiaNoDestino, mesesSeguintes, parcelarCompra, removerLancamento, repetirNosMesesSeguintes,
+  criarLancamento, diaSugerido, ehMesPosterior, mesclarCopiaNoDestino, mesesSeguintes, parcelarCompra, removerLancamento, repetirNosMesesSeguintes,
   trocarFonteDaMesmaConta,
 } from './dominio/orcamento.js';
 
@@ -22,11 +22,12 @@ const SEM_PLANOS = Object.freeze({
  * Cada ação salva e pede para a tela se redesenhar; erros de armazenamento são tratados por quem chama.
  * Lançamentos do planejamento avisam `planos`: o pagamento mexe no plano, excluir pula só aquele mês e o que for
  * mudado à mão não é recalculado.
+ * `hoje()` dá o dia sugerido para o lançamento novo.
  * `incluirFonte(nome)` cria a fonte de recebimento digitada junto com o lançamento e devolve o id dela.
  * `aoLerCupom` é chamado quando a pessoa escolhe "Ler cupom fiscal" na janela de novo gasto.
  */
 export function criarAcoesDoMes({
-  repositorio, mesAberto, local, gerarId, dialogoLancamento, seletorDeCategoria, dialogoFonte, incluirFonte, dialogoCopia, confirmacao, aviso,
+  repositorio, mesAberto, hoje, local, gerarId, dialogoLancamento, seletorDeCategoria, dialogoFonte, incluirFonte, dialogoCopia, confirmacao, aviso,
   aoSalvar, aoDigitarValor, aoLerCupom, planos = SEM_PLANOS,
 }) {
   function lancamentosDoMes() {
@@ -147,7 +148,9 @@ export function criarAcoesDoMes({
    * "Repete todo mês" leva a conta para os meses seguintes sem mexer no que já está lançado neles.
    */
   async function incluir(tipo, intervalo) {
-    const digitado = await dialogoLancamento.abrir({ tipo, intervalo, diaSugerido: intervalo.primeiroDia });
+    const digitado = await dialogoLancamento.abrir({
+      tipo, intervalo, diaSugerido: diaSugerido({ mesAberto: mesAberto(), intervalo, hoje: hoje() }),
+    });
     if (!digitado) return;
     if (digitado.lerCupom) return aoLerCupom();
     const { parcelas = 1, repetir = false, novaFonte, ...dados } = digitado;

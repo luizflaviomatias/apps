@@ -62,7 +62,7 @@ export function criarSeletorDeIdioma(container, { local, aoEscolherIdioma }) {
     if (!lista.hidden && !container.contains(evento.target)) fechar();
   });
   document.addEventListener('keydown', (evento) => {
-    if (evento.key === 'Escape' && !lista.hidden) fechar({ devolverFoco: true });
+    if (evento.key === 'Escape') fecharLista();
   });
 
   function abrir() {
@@ -77,6 +77,13 @@ export function criarSeletorDeIdioma(container, { local, aoEscolherIdioma }) {
     if (devolverFoco) botao.focus();
   }
 
+  /** @returns {boolean} se a lista estava aberta */
+  function fecharLista() {
+    if (lista.hidden) return false;
+    fechar({ devolverFoco: true });
+    return true;
+  }
+
   /** Mostra a bandeira do idioma atual e o marca na lista. */
   function renderizar(idiomaAtual) {
     botao.innerHTML = bandeira(idiomaAtual);
@@ -86,5 +93,5 @@ export function criarSeletorDeIdioma(container, { local, aoEscolherIdioma }) {
     }
   }
 
-  return { renderizar };
+  return { renderizar, fecharLista };
 }

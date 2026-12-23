@@ -242,7 +242,7 @@ function etiquetaDaCategoria(nomeDoGasto, categoria, t) {
   const nomeDaEtiqueta = escaparHtml(nomeDaCategoria({ t }, categoria));
   return `
     <button type="button" class="etiqueta-categoria ${ehCategoriaConhecida(categoria) ? '' : 'etiqueta-categoria--vazia'}" data-acao="categorizar"
-            aria-label="${t('categoria.trocar', { descricao: nomeDoGasto, categoria: nomeDaEtiqueta })}">${nomeDaEtiqueta}</button>`;
+            aria-label="${t('categoria.trocar', { descricao: nomeDoGasto, categoria: nomeDaEtiqueta })}"><span>${nomeDaEtiqueta}</span></button>`;
 }
 
 function etiquetaDaFonte(nomeDoLancamento, lancamento, t) {

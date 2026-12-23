@@ -282,7 +282,7 @@ button:disabled { cursor: default; }
 
 .botao-adicionar {
   display: inline-grid; place-items: center;
-  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  width: var(--toque); height: var(--toque); padding: 0; border: 0; border-radius: 50%;
   background: var(--destaque); color: var(--sobre-destaque);
 }
 .botao-adicionar .icone { width: 22px; height: 22px; }
@@ -305,15 +305,19 @@ button:disabled { cursor: default; }
 }
 /* Etiqueta da categoria do gasto: tocar troca a categoria */
 .etiqueta-categoria {
-  max-width: 100%; min-height: 24px; padding: 1px 8px; border: 1px solid transparent; border-radius: 999px;
+  position: relative; display: inline-flex; align-items: center;
+  max-width: 100%; min-height: 28px; padding: 1px 8px; border: 1px solid transparent; border-radius: 999px;
   background: var(--marca-suave); color: var(--marca-texto); font-size: .76rem; font-weight: 600;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  white-space: nowrap;
 }
+.etiqueta-categoria span { overflow: hidden; text-overflow: ellipsis; }
+/* O toque vale em volta da etiqueta, sem aumentar a linha; entre duas etiquetas, cada uma fica com o seu lado. */
+.etiqueta-categoria::before { content: ""; position: absolute; inset: -12px -4px -10px; }
+.etiqueta-categoria + .etiqueta-fonte::before { top: 0; }
 .etiqueta-categoria--vazia { background: transparent; border: 1px dashed var(--borda-forte); color: var(--texto-suave); }
 .etiqueta-categoria:active { filter: brightness(.95); }
-.etiqueta-fonte { display: inline-flex; align-items: center; gap: 4px; background: transparent; border-color: var(--borda-forte); color: var(--texto-suave); }
+.etiqueta-fonte { gap: 4px; background: transparent; border-color: var(--borda-forte); color: var(--texto-suave); }
 .etiqueta-fonte .icone { width: 14px; height: 14px; }
-.etiqueta-fonte span { overflow: hidden; text-overflow: ellipsis; }
 .campo-valor { grid-area: valor; }
 .botao-excluir { grid-area: excluir; min-width: 44px; min-height: 44px; }
 .lancamento input:not([type="checkbox"]) {
@@ -334,11 +338,13 @@ button:disabled { cursor: default; }
 :root { --largura-do-marcador: 24px; }
 .campo-pago, .campo-feita {
   appearance: none; -webkit-appearance: none; margin: 0;
-  width: 22px; height: 22px; border-radius: 7px;
+  position: relative; width: 22px; height: 22px; border-radius: 7px;
   border: 2px solid var(--borda-forte); background: var(--superficie);
   display: grid; place-items: center; cursor: pointer;
   transition: background-color .15s, border-color .15s;
 }
+/* O toque vale em volta da caixa: 48 px, contando a borda de 2 px */
+.campo-pago::before, .campo-feita::before { content: ""; position: absolute; inset: -15px; }
 .campo-pago::after, .campo-feita::after {
   content: ""; width: 6px; height: 11px; margin-top: -2px;
   border: solid var(--superficie); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0);
@@ -469,6 +475,12 @@ button:disabled { cursor: default; }
 .numero-grande__rotulo { font-size: .88rem; color: var(--texto-suave); }
 .numero-grande__valor { font-size: 1.4rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .numero-grande--destaque .numero-grande__valor { font-size: 2.1rem; }
+/* O valor diminui até caber na largura do cartão: um número nunca quebra no meio (.62 = largura média de um caractere). */
+@supports (width: 1cqi) {
+  .numero-grande { container-type: inline-size; }
+  .numero-grande__valor { white-space: nowrap; font-size: min(1.4rem, calc(100cqi / (var(--caracteres) * .62))); }
+  .numero-grande--destaque .numero-grande__valor { font-size: min(2.1rem, calc(100cqi / (var(--caracteres) * .62))); }
+}
 .numero-grande--positivo .numero-grande__valor { color: var(--receita); }
 .numero-grande--negativo .numero-grande__valor { color: var(--negativo); }
 .numero-grande__detalhe { font-size: .9rem; color: var(--texto-suave); }
@@ -691,7 +703,7 @@ a.menu-lateral__opcao { text-decoration: none; }
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   pointer-events: none; text-align: center;
 }
-.grafico-pizza__total span { font-size: .82rem; color: var(--texto-suave); }
+.grafico-pizza__total span { max-width: 104px; line-height: 1.25; font-size: .82rem; color: var(--texto-suave); }
 .grafico-pizza__total strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 
 .grupo-grafico__cabecalho { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }

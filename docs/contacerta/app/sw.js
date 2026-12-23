@@ -1,5 +1,5 @@
 // Deixa o app abrir sem internet. Ao publicar uma nova versão, troque VERSAO_DO_CACHE.
-const VERSAO_DO_CACHE = 'contacerta-v39';
+const VERSAO_DO_CACHE = 'contacerta-v40';
 const ARQUIVOS_DO_APP = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const ARQUIVOS_DO_APP = [
   './css/app.css',
   './js/inicio.js',
   './js/app.js',
+  './js/botaoVoltar.js',
+  './js/plataforma/botaoVoltarNativo.js',
   './js/backupDoApp.js',
   './js/dominio/backup.js',
   './js/plataforma/arquivosDeBackup.js',

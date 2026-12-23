@@ -65,6 +65,17 @@ export function periodoDoDia(modo, dia) {
   return modo === MODO.MENSAL ? PERIODO.MES_INTEIRO : quinzenaDoDia(dia);
 }
 
+/**
+ * Dia sugerido para um lançamento novo: hoje, se hoje está no período mostrado; senão, o primeiro dia do período.
+ * @param {{ mesAberto: {ano:number, mes:number}, intervalo: {primeiroDia:number, ultimoDia:number},
+ *           hoje: {ano:number, mes:number, dia:number} }} dados
+ */
+export function diaSugerido({ mesAberto, intervalo, hoje }) {
+  const ehOMesDeHoje = mesAberto.ano === hoje.ano && mesAberto.mes === hoje.mes;
+  const estaNoIntervalo = hoje.dia >= intervalo.primeiroDia && hoje.dia <= intervalo.ultimoDia;
+  return ehOMesDeHoje && estaNoIntervalo ? hoje.dia : intervalo.primeiroDia;
+}
+
 /** O mês `deslocamento` meses depois (ou antes, se negativo) de `referencia`, atravessando o ano se preciso. */
 export function deslocarMes(referencia, deslocamento) {
   const primeiroDia = new Date(referencia.ano, referencia.mes + deslocamento, 1);

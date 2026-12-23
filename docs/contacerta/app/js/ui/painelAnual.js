@@ -56,11 +56,12 @@ export function criarPainelAnual(container, { local, aoTrocarAno }) {
   return { renderizar };
 }
 
+/** O CSS usa a quantidade de caracteres para o valor caber numa linha só, qualquer que seja o tamanho dele. */
 function numeroGrande(rotulo, valor, variante = '', detalhe = '') {
   return `
     <div class="numero-grande ${variante ? `numero-grande--${variante}` : ''}">
       <span class="numero-grande__rotulo">${rotulo}</span>
-      <strong class="numero-grande__valor">${valor}</strong>
+      <strong class="numero-grande__valor" style="--caracteres: ${valor.length}">${valor}</strong>
       ${detalhe ? `<span class="numero-grande__detalhe">${escaparHtml(detalhe)}</span>` : ''}
     </div>`;
 }
