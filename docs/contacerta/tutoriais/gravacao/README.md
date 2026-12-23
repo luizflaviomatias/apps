@@ -12,7 +12,7 @@ O método é o mesmo do tutorial do KimePro (`kimepro-site-tutoriais/tutoriais/g
 | --- | --- |
 | `gravador.mjs` | Abre o navegador, captura a tela, mostra o toque, cartelas, legendas, capítulos e o tempo das falas; gera os arquivos com o ffmpeg |
 | `narrador.mjs` | Transforma as falas do roteiro em áudio antes de gravar (com cache) e mede a duração de cada uma |
-| `roteiro-livresim.mjs` | O roteiro, com valores de exemplo e a data do navegador fixa em 23/11/2026; `PRONUNCIA` faz a voz ler "Livre Sim" |
+| `roteiro-livresim.mjs` | O roteiro, com valores de exemplo e a data do navegador fixa em 05/01/2027; `PRONUNCIA` faz a voz ler "Livre Sim" |
 | `gravar.mjs` | Roda um roteiro: `node gravar.mjs <roteiro> <pasta-de-saida> [--sem-narracao]` |
 | `montar-secao.mjs` | Gera o HTML dos capítulos e da transcrição a partir das legendas |
 
@@ -22,10 +22,8 @@ Requisitos: Node, ffmpeg (`winget install Gyan.FFmpeg`), Microsoft Edge, Python 
 (`python -m pip install --user edge-tts`) e o repositório `kimepro-app` ao lado (o `playwright-core` vem dele).
 O texto das falas vai para o serviço de voz da Microsoft: escreva no roteiro só texto do tutorial, nunca dados de alguém.
 
-O app para na tela de assinatura. A gravação precisa de um módulo **fora deste repositório**, indicado em
-`PREPARO_DA_GRAVACAO`, que exporta `preparar(contexto)` e deixa uma licença valendo só no navegador da gravação
-(um `addInitScript` do Playwright). Ele nunca vai para o Git, e a chave real do app não muda.
-O roteiro bloqueia qualquer pedido que não seja ao servidor local.
+O app abre no teste grátis de 7 dias, então a gravação não precisa de licença. O roteiro bloqueia qualquer pedido que
+não seja ao servidor local.
 
 ```bash
 # 1. O app (repositório contacerta) servido na porta 5174
@@ -34,7 +32,7 @@ node ferramentas/servidor.mjs 5174 &
 
 # 2. Grava numa pasta temporária (FFMPEG e PLAYWRIGHT_CORE só se não estiverem no lugar padrão)
 cd ../apps/docs/contacerta/tutoriais/gravacao
-PREPARO_DA_GRAVACAO=/caminho/fora/do/repo/preparo.mjs node gravar.mjs roteiro-livresim.mjs /tmp/tutorial-livresim
+node gravar.mjs roteiro-livresim.mjs /tmp/tutorial-livresim
 
 # 3. Confira os quadros, copie os arquivos para .. e gere os capítulos e a transcrição
 cp /tmp/tutorial-livresim/contacerta-tutorial* ..
@@ -43,4 +41,4 @@ node montar-secao.mjs .. contacerta-tutorial
 
 O cache das falas fica em `<pasta-de-saida>/.narracao/` (ignorado pelo Git). Os horários dos capítulos
 (`data-tempo`) em `docs/livresim/index.html` mudam a cada gravação: atualize-os com a saída do passo 3.
-A página lista só os seis capítulos do app; o capítulo final "Pronto!" fica só no `-capitulos.vtt`.
+A página lista só os capítulos do app; o capítulo final "Pronto!" fica só no `-capitulos.vtt`.

@@ -98,7 +98,9 @@
     .botao--verde { background: var(--marca); color: var(--sobre-marca); }
     .botao small { display: block; font-weight: 600; font-size: .8rem; opacity: .85; line-height: 1.1; }
     .botao span { line-height: 1.15; }
-    .nome-antigo { margin: 18px 0 0; font-size: .95rem; color: var(--sobre-marca-suave); }
+    .teste-gratis { margin: 18px 0 0; font-size: 1.1rem; }
+    .teste-gratis strong { color: var(--destaque); }
+    .nome-antigo { margin: 10px 0 0; font-size: .95rem; color: var(--sobre-marca-suave); }
 
     /* Celular ilustrativo (desenhado em HTML, não é captura de tela) */
     .celular {
@@ -110,9 +112,14 @@
     .tela__topo img { width: 18px; height: 18px; border-radius: 5px; }
     .tela__topo em { font-style: normal; color: #fbbf24; }
     .tela__topo b { margin-left: auto; font-size: 10px; opacity: .85; }
-    .tela__meses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px; padding: 8px; border-radius: 14px; background: #0f766e; }
-    .tela__meses span { padding: 5px 0; border-radius: 7px; background: rgb(255 255 255 / .16); color: #fff; text-align: center; font-weight: 700; font-size: 9px; }
-    .tela__meses .ativo { background: #fbbf24; color: #422006; }
+    .tela__mes { display: flex; justify-content: space-between; padding: 12px 16px 8px; font-size: 12px; }
+    .tela__mes i { font-style: normal; color: #475569; }
+    .tela__saldo { margin: 0 10px 10px; padding: 10px 12px; border-radius: 14px; background: #0f766e; color: #fff; }
+    .tela__saldo small { display: block; color: #ccfbf1; font-size: 9px; }
+    .tela__saldo > b { font-size: 18px; }
+    .tela__saldo div { display: flex; justify-content: space-between; margin-top: 6px; }
+    .tela__saldo span { color: #ccfbf1; font-size: 8px; }
+    .tela__saldo span b { display: block; color: #fff; font-size: 10px; }
     .tela__cartao { margin: 0 10px 10px; padding: 10px; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; }
     .tela__cartao h4 { margin: 0 0 6px; color: #0f766e; font-size: 11px; }
     .tela__linha { display: grid; grid-template-columns: 14px 1fr auto; gap: 6px; align-items: center; padding: 5px 0; border-top: 1px solid #f1f5f9; }
@@ -120,9 +127,9 @@
     .tela__linha i { width: 12px; height: 12px; border-radius: 4px; border: 1.5px solid #cbd5e1; }
     .tela__linha.paga i { background: #10b981; border-color: #10b981; }
     .tela__linha.paga span, .tela__linha.paga b { text-decoration: line-through; opacity: .5; }
-    .tela__resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 10px 14px; padding: 8px; border-radius: 14px; background: #0f766e; color: #fff; }
-    .tela__resumo small { display: block; color: #ccfbf1; font-size: 8px; }
-    .tela__resumo b { font-size: 10px; }
+    .tela__barra { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 6px 8px 12px; border-top: 1px solid #e2e8f0; background: #fff; text-align: center; font-size: 9px; font-weight: 700; color: #475569; }
+    .tela__barra .ativo { color: #0f766e; }
+    .tela__barra b { justify-self: center; width: 30px; height: 30px; border-radius: 50%; background: #fbbf24; color: #422006; font-size: 18px; line-height: 30px; }
 
     /* Seções */
     section { padding: 64px 0; }
@@ -257,30 +264,26 @@
               <span>Usar no iPhone</span>
             </a>
           </div>
+          <p class="teste-gratis"><strong>7 dias grátis</strong>, sem cartão e sem cadastro.</p>
           <p class="nome-antigo">O LivreSim é o novo nome do ContaCerta.</p>
         </div>
 
-        <div class="celular" role="img" aria-label="Desenho da tela do LivreSim com os meses do ano, as contas da quinzena e quanto sobra">
+        <div class="celular" role="img" aria-label="Desenho da tela do LivreSim com o saldo do mês no topo, as contas e a barra com Mês, Contas, Planos e Mais">
           <div class="tela" aria-hidden="true">
-            <div class="tela__topo"><img src="livresim-icone.svg" alt=""><span>Livre<em>$</em>im</span><b>Quinzena</b><span>☰</span></div>
-            <div class="tela__meses">
-              <span>Jan</span><span>Fev</span><span>Mar</span><span>Abr</span>
-              <span>Mai</span><span>Jun</span><span>Jul</span><span>Ago</span>
-              <span>Set</span><span>Out</span><span>Nov</span><span class="ativo">Dez</span>
+            <div class="tela__topo"><img src="livresim-icone.svg" alt=""><span>Livre<em>$</em>im</span><b>Mês</b></div>
+            <div class="tela__mes"><i>‹</i><strong>Janeiro de 2027</strong><i>›</i></div>
+            <div class="tela__saldo">
+              <small>Saldo do mês</small><b>R$ 1.214,70</b>
+              <div><span>Recebido<b>R$ 3.000</b></span><span>Gasto<b>R$ 1.785</b></span><span>Guardado<b>R$ 0</b></span></div>
             </div>
             <div class="tela__cartao">
-              <h4>1ª quinzena · Gastos</h4>
-              <div class="tela__linha paga"><i></i><span>Aluguel</span><b>R$ 900,00</b></div>
-              <div class="tela__linha paga"><i></i><span>Luz</span><b>R$ 148,30</b></div>
-              <div class="tela__linha"><i></i><span>Internet</span><b>R$ 99,90</b></div>
-              <div class="tela__linha"><i></i><span>Mercado</span><b>R$ 640,00</b></div>
-              <div class="tela__linha"><i></i><span>Farmácia</span><b>R$ 85,40</b></div>
+              <h4>Gastos</h4>
+              <div class="tela__linha paga"><i></i><span>Internet</span><b>R$ 99,90</b></div>
+              <div class="tela__linha"><i></i><span>Aluguel</span><b>R$ 900,00</b></div>
+              <div class="tela__linha"><i></i><span>Mercado</span><b>R$ 700,00</b></div>
+              <div class="tela__linha"><i></i><span>Pizza em família</span><b>R$ 85,40</b></div>
             </div>
-            <div class="tela__resumo">
-              <div><small>Entrou</small><b>R$ 3.000</b></div>
-              <div><small>Saiu</small><b>R$ 1.873</b></div>
-              <div><small>Sobra</small><b>R$ 1.127</b></div>
-            </div>
+            <div class="tela__barra"><span class="ativo">Mês</span><span>Contas</span><b>+</b><span>Planos</span><span>Mais</span></div>
           </div>
         </div>
       </div>
@@ -308,11 +311,11 @@
     <section id="como-funciona" aria-labelledby="titulo-como-funciona">
       <div class="conteiner">
         <h2 class="titulo-secao" id="titulo-como-funciona">Como funciona, em 3 passos</h2>
-        <p class="subtitulo-secao">O app já vem com as contas mais comuns da casa. É só pôr os valores.</p>
+        <p class="subtitulo-secao">Na primeira vez, três perguntas deixam o seu ano montado.</p>
         <ol class="passos">
-          <li><div><strong>Anote o que entra</strong><span>Salário, adiantamento, bico: toque no valor e digite.</span></div></li>
-          <li><div><strong>Anote as contas</strong><span>Aluguel, luz, mercado, cartão. Pagou? Marque a caixinha e a conta fica riscada.</span></div></li>
-          <li><div><strong>Veja quanto sobra</strong><span>O app faz a conta na hora e mostra quanto ainda tem para o resto do mês.</span></div></li>
+          <li><div><strong>Responda três perguntas</strong><span>Por mês ou por quinzena, quanto entra e quais contas você paga todo mês. Os próximos meses já ficam preenchidos.</span></div></li>
+          <li><div><strong>Anote no dia a dia</strong><span>Gastou? Toque no botão amarelo (+). Pagou uma conta? Marque a caixinha e ela fica riscada.</span></div></li>
+          <li><div><strong>Veja quanto sobra</strong><span>O saldo do mês fica no topo da tela, com o que você recebeu, gastou e guardou.</span></div></li>
         </ol>
       </div>
     </section>
@@ -359,13 +362,15 @@
           <ul class="lista-recursos">
             <li><strong>Contas a pagar</strong>Quanto falta pagar no mês, com as contas atrasadas, as de hoje, as próximas e as já pagas.</li>
             <li><strong>Conta atrasada não some</strong>Conta sem marca de paga dos meses anteriores aparece no mês de hoje.</li>
+            <li><strong>Corrigir e desfazer</strong>Toque no lápis para mudar tudo no lançamento, só naquele mês ou também nos próximos. Errou? Toque em Desfazer.</li>
+            <li><strong>Fontes de recebimento</strong>Salário, bico, aluguel: diga de onde vem o dinheiro e com qual fonte cada gasto é pago, e veja o saldo de cada uma.</li>
             <li><strong>Copiar para os próximos meses</strong>Leva os lançamentos para os meses seguintes com um toque. As cópias chegam como não pagas.</li>
             <li><strong>Conta fixa e parcelas</strong>Marque “repete todo mês”, ou diga em quantas vezes foi a compra, e o app lança nos meses seguintes.</li>
             <li><strong>Tipos de gasto</strong>Casa, mercado, transporte, saúde, lazer e outros, para ver para onde foi o dinheiro.</li>
             <li><strong>Gráfico dos gastos</strong>Quanto foi para o básico, para o dia a dia e para guardar ou pagar dívidas.</li>
             <li><strong>Gastos mês a mês</strong>Uma linha com o gasto de cada mês, comparando com outro ano e com a inflação.</li>
             <li><strong>Resumo do ano</strong>Quanto entrou, quanto saiu, quanto sobrou e quanto foi guardado no ano.</li>
-            <li><strong>Planejamento</strong>Dinheiro guardado para imprevistos, limite por tipo de gasto, objetivos e dívidas, com qual pagar primeiro.</li>
+            <li><strong>Planos</strong>Reserva para imprevistos, limite por tipo de gasto, objetivos e dívidas, com qual pagar primeiro. As parcelas podem entrar sozinhas nos meses.</li>
             <li><strong>Esconder os valores</strong>Toque no olho para abrir o app perto de outras pessoas sem mostrar quanto você tem.</li>
             <li><strong>Trava do celular</strong>O app pode pedir a digital, o rosto ou o PIN do celular para abrir.</li>
             <li><strong>Cópia de segurança</strong>No Android, o app guarda uma cópia sozinho; trocou de celular, seus dados voltam.</li>
@@ -383,7 +388,8 @@
         <h2 class="titulo-secao" id="titulo-preco">Quanto custa</h2>
         <div class="preco">
           <p class="valor">R$ 3,99 <small>por mês</small></p>
-          <p>No cartão ou no Pix.</p>
+          <p><strong>Os 7 primeiros dias são grátis.</strong> Você usa tudo, sem cartão, e nada é cobrado sozinho no fim.</p>
+          <p>Depois, a assinatura é no cartão ou no Pix.</p>
           <p class="cancele">Cancele quando quiser.</p>
         </div>
       </div>
@@ -431,27 +437,35 @@
           <div>
             <h3>Capítulos</h3>
             <ol class="tutorial__capitulos">
-              <li><button type="button" data-tempo="7.4"><span class="tutorial__tempo">0:07</span> Escolha como controlar</button></li>
-              <li><button type="button" data-tempo="14.4"><span class="tutorial__tempo">0:14</span> Anote o que entra e as contas</button></li>
-              <li><button type="button" data-tempo="43.7"><span class="tutorial__tempo">0:43</span> Marque o que já foi pago</button></li>
-              <li><button type="button" data-tempo="50.5"><span class="tutorial__tempo">0:50</span> Copie para os próximos meses</button></li>
-              <li><button type="button" data-tempo="63.1"><span class="tutorial__tempo">1:03</span> Veja os relatórios</button></li>
-              <li><button type="button" data-tempo="82.4"><span class="tutorial__tempo">1:22</span> Esconda os valores</button></li>
+              <li><button type="button" data-tempo="6.8"><span class="tutorial__tempo">0:06</span> Comece em três perguntas</button></li>
+              <li><button type="button" data-tempo="28.4"><span class="tutorial__tempo">0:28</span> Veja quanto sobra</button></li>
+              <li><button type="button" data-tempo="37.1"><span class="tutorial__tempo">0:37</span> Anote um gasto</button></li>
+              <li><button type="button" data-tempo="53.5"><span class="tutorial__tempo">0:53</span> Pague, corrija e desfaça</button></li>
+              <li><button type="button" data-tempo="75.9"><span class="tutorial__tempo">1:15</span> Contas a pagar</button></li>
+              <li><button type="button" data-tempo="80.2"><span class="tutorial__tempo">1:20</span> Faça planos</button></li>
+              <li><button type="button" data-tempo="85.0"><span class="tutorial__tempo">1:24</span> Entenda para onde vai o dinheiro</button></li>
+              <li><button type="button" data-tempo="98.0"><span class="tutorial__tempo">1:37</span> Esconda os valores</button></li>
             </ol>
             <details class="tutorial__transcricao">
               <summary>Ler a transcrição</summary>
-              <h4>Escolha como controlar</h4>
-              <p>Na primeira vez, escolha como você controla o dinheiro: por mês ou por quinzena. O app já vem com os gastos mais comuns. É só preencher os valores.</p>
-              <h4>Anote o que entra e as contas</h4>
-              <p>Toque no valor e digite. Primeiro, o salário do mês. Depois, os gastos: aluguel, internet, mercado… Para um gasto que não está na lista, toque no + de Gastos. Dê um nome, o valor, o dia e a categoria.</p>
-              <h4>Marque o que já foi pago</h4>
-              <p>Pagou uma conta? Marque a caixinha ao lado dela. No fim da tela, o resumo mostra o que entrou, o que saiu e o saldo do mês.</p>
-              <h4>Copie para os próximos meses</h4>
-              <p>Os gastos se repetem? Copie este mês para os meses seguintes. O mês seguinte já vem marcado. Marque outros, se quiser, e toque em Copiar.</p>
-              <h4>Veja os relatórios</h4>
-              <p>No menu ficam os relatórios. Contas a pagar: o que já foi pago e o que ainda falta. Gráfico de gastos: para onde foi o dinheiro do mês. Resumo do ano: os totais de todos os meses.</p>
+              <h4>Comece em três perguntas</h4>
+              <p>Instalou, abriu, usou. São 7 dias grátis, sem cartão e sem cadastro. Primeiro, escolha como você controla o dinheiro: por mês ou por quinzena. Depois, diga quanto entra todo mês. E as contas que se repetem: aluguel, internet, mercado. O que você não tem, deixe em branco.</p>
+              <h4>Veja quanto sobra</h4>
+              <p>Pronto: o saldo do mês fica no topo, com o que você recebeu, gastou e guardou. Os próximos meses já vêm preenchidos. Use as setas para passar de um mês para o outro.</p>
+              <h4>Anote um gasto</h4>
+              <p>Gastou? Toque no botão amarelo, em qualquer tela. Diga o que foi, o valor e a categoria. A data de hoje já vem preenchida. Comprou parcelado ou é conta fixa? Isso fica em parcelas, repetição e fonte.</p>
+              <h4>Pague, corrija e desfaça</h4>
+              <p>Pagou uma conta? Marque a caixinha ao lado dela. Mudou alguma coisa? Toque no lápis para corrigir tudo, até o dia. A mudança pode valer só para este mês, ou para este e os próximos. Apagou sem querer? É só tocar em Desfazer.</p>
+              <h4>Contas a pagar</h4>
+              <p>Em Contas, veja o que já foi pago, o que falta e o que vence primeiro.</p>
+              <h4>Faça planos</h4>
+              <p>Em Planos ficam a reserva, as dívidas, os objetivos e o teto de cada tipo de gasto.</p>
+              <h4>Entenda para onde vai o dinheiro</h4>
+              <p>Em Mais ficam os relatórios. O gráfico mostra para onde foi o dinheiro do mês. E o resumo do ano junta os totais de todos os meses.</p>
               <h4>Esconda os valores</h4>
-              <p>Em público, toque no olho para esconder os valores. Toque de novo para mostrar.</p>
+              <p>Tem gente perto? Toque no olho e os valores somem. Toque de novo para mostrar.</p>
+              <h4>Pronto!</h4>
+              <p>Pronto! Seus dados ficam no seu celular, e o app funciona até sem internet. Experimente por 7 dias, grátis.</p>
             </details>
             <p class="tutorial__nota" id="nota-tutorial">Vídeo narrado, com legendas. Valores de exemplo.</p>
           </div>
@@ -470,6 +484,10 @@
           <details>
             <summary>Preciso criar conta ou senha?</summary>
             <p>Não. Basta instalar e usar. O app não pede e-mail, telefone nem senha.</p>
+          </details>
+          <details>
+            <summary>Como funcionam os 7 dias grátis?</summary>
+            <p>Eles começam na primeira vez que você abre o app, com tudo liberado e sem pedir cartão. No fim, o app pede a assinatura para continuar. Se você não assinar, nada é cobrado, e o que você anotou continua guardado no aparelho. O teste vale uma vez por aparelho, para quem nunca assinou nele.</p>
           </details>
           <details>
             <summary>Se eu atualizar o app, perco o que já anotei?</summary>
