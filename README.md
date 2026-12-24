@@ -31,6 +31,10 @@ Um app com problema não impede o outro de ser publicado; o workflow fica vermel
 O resto de `docs/<app>/` é escrito à mão e o motor não mexe: a landing (`index.html`) e, no ContaCerta, o vídeo
 da seção **Tutorial** em `docs/contacerta/tutoriais/` (MP4, WebM, poster, legendas e capítulos em WebVTT).
 
+As landings do Dá o Papo e do LivreSim usam `docs/baixar-android.js` (e `.css`): ele aponta os botões para o APK do
+`versao.json` e mostra os passos da instalação ao baixar. A documentação técnica do Dá o Papo fica em
+`docs/da-o-papo/documentacao/`. `npm test` confere os links internos e se o preço aparece na abertura dessas páginas.
+
 ## Cotação do dólar
 
 O workflow *Cotação do dólar* roda em dias úteis às 9:30 (abertura do mercado de câmbio) e às 17:30 (fechamento),
