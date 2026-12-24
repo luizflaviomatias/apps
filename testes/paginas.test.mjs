@@ -9,6 +9,8 @@ const DOCS = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs');
 const PAGINAS = [
   'da-o-papo/index.html', 'da-o-papo/documentacao/index.html', 'livresim/index.html',
   'termos/da-o-papo/index.html', 'privacidade/da-o-papo/index.html',
+  'termos/index.html', 'privacidade/index.html',
+  'termos/obracertapro/index.html', 'privacidade/obracertapro/index.html',
 ];
 const PRECO_POR_PAGINA = { 'da-o-papo/index.html': /Grátis/, 'livresim/index.html': /R\$ 3,99 por mês/ };
 
