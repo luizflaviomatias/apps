@@ -8,7 +8,7 @@ import { criarAcoesDoMes } from './acoesDoMes.js';
 import { criarAcoesDoPlanejamento } from './acoesDoPlanejamento.js';
 import { criarAgendadorDeAvisos, criarAgendadorSemNotificacoes } from './agendadorDeAvisos.js';
 import {
-  CHAVE_PUBLICA_DA_LICENCA, DOCUMENTOS_LEGAIS, ENDERECO_DA_CONSULTA_DE_CNPJ, ENDERECO_DA_COTACAO_AO_VIVO, ENDERECO_DA_COTACAO_DO_DOLAR, ENDERECO_DO_ANUNCIO_DE_ATUALIZACAO, ENDERECO_DO_EMISSOR_DE_LICENCAS, LINK_DE_ASSINATURA, LINK_DO_PORTAL_DO_CLIENTE,
+  CHAVE_PUBLICA_DA_LICENCA, DOCUMENTOS_LEGAIS, ENDERECO_DA_CONSULTA_DE_CNPJ, ENDERECO_DA_COTACAO_AO_VIVO, ENDERECO_DA_COTACAO_DO_DOLAR, ENDERECO_DO_ANUNCIO_DE_ATUALIZACAO, ENDERECO_DO_EMISSOR_DE_LICENCAS, LINK_DE_ASSINATURA,
   criarRelogio, gerarId, obterArmazenamentoDoAparelho, registrarFuncionamentoOffline,
 } from './ambiente.js';
 import { criarAtualizador, criarBuscaDeAnuncio } from './atualizador.js';
@@ -52,6 +52,7 @@ import {
 import { detalharPorFonte, sobraAnteriorPorFonte, totalizarPorFonte } from './dominio/saldoPorFonte.js';
 import { SITUACAO_DA_TAREFA, organizarTarefas } from './dominio/tarefas.js';
 import { aplicarTextosNaPagina, criarLocalizacao } from './i18n/localizacao.js';
+import { enderecoDoPortal } from './dominio/licenca.js';
 import { criarBuscaDeLicenca, criarLicenciamento } from './licenciamento.js';
 import { criarDesfazer } from './desfazer.js';
 import { criarNavegacao } from './navegacao.js';
@@ -1049,7 +1050,7 @@ function mostrarVersaoDoApp() {
 
 /** Os endereços externos do menu ficam no ambiente, não no HTML. */
 function preencherLinksDoMenu() {
-  elemento('link-gerenciar-assinatura').href = LINK_DO_PORTAL_DO_CLIENTE;
+  elemento('link-gerenciar-assinatura').href = enderecoDoPortal(ENDERECO_DO_EMISSOR_DE_LICENCAS, licenciamento.codigoDoAparelho());
   elemento('link-termos').href = DOCUMENTOS_LEGAIS.termosDeUso;
   elemento('link-privacidade').href = DOCUMENTOS_LEGAIS.politicaDePrivacidade;
 }

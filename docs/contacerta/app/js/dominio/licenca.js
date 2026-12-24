@@ -77,6 +77,9 @@ export async function conferirLicenca(chavePublica, chave, { aparelho, agora }) 
 
 export const estaPertoDeVencer = (expiraEm, agora) => expiraEm - agora < ANTECEDENCIA_DA_RENOVACAO_MS;
 
+/** Portal do Stripe já na assinatura deste app, sem pedir o e-mail: quem assina dois apps veria só a mais nova. */
+export const enderecoDoPortal = (emissor, aparelho) => `${emissor}/portal?app=${APP_DA_LICENCA}&aparelho=${encodeURIComponent(aparelho)}`;
+
 /** Link do Stripe já com o aparelho, para o pagamento chegar ao emissor ligado a esta instalação. */
 export function montarLinkDeAssinatura(linkDoStripe, aparelho) {
   const link = new URL(linkDoStripe);
