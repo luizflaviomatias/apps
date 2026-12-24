@@ -1,16 +1,16 @@
 {
   "formato": 1,
   "app": "da-o-papo",
-  "versao": "0.11.0",
-  "publicadaEm": "2026-12-11T22:11:50Z",
-  "fonteSha256": "eeb1aee9e0a68a61b4c2aa264e4eac0b68e4a45c7d033628deed5548471e0e20",
-  "novidades": "Troca de celular sem perder nada: com o Backup do Google ligado, conversas, ajustes e assinatura voltam sozinhos (a Política de Privacidade foi atualizada por isso). E o aviso de versão nova agora mostra o que mudou.",
+  "versao": "0.12.0",
+  "publicadaEm": "2026-12-24T13:18:07Z",
+  "fonteSha256": "acef853703b1bf96b8e86213cbfb46c710e1870a98714975a0e9270a0dcd36fd",
+  "novidades": "O Dá o Papo agora é grátis: é só abrir e perguntar. Assinou antes? Cancele em Ajustes; o app continua funcionando.",
   "android": {
-    "versao": "0.11.0",
-    "codigo": 13,
-    "versaoMinima": "0.11.0",
-    "sha256": "f2a5c4cd44de2962062bcb3cf3b76e768e45a67077dc6b5dd4525e4d8e382efd",
-    "url": "https://github.com/luizflaviomatias/apps/releases/download/da-o-papo-v0.11.0/da-o-papo.apk",
+    "versao": "0.12.0",
+    "codigo": 14,
+    "versaoMinima": "0.12.0",
+    "sha256": "acb8397f84ce1691d1c61ccf7fdb7025e3d8ca5e3904c7e1bbdfcfdfa9ed8f44",
+    "url": "https://github.com/luizflaviomatias/apps/releases/download/da-o-papo-v0.12.0/da-o-papo.apk",
     "tamanho": 9661798
   }
 }
