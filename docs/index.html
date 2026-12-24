@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Apps do Luiz</title>
-  <meta name="description" content="Dá o Papo, LivreSim (antigo ContaCerta), RadiestesiaPro e KimePro: apps simples, em português, para o dia a dia e para o trabalho.">
+  <meta name="description" content="Dá o Papo, LivreSim (antigo ContaCerta), RadiestesiaPro, KimePro e ObraCertaPRO: apps simples, em português, para o dia a dia e para o trabalho.">
   <style>
     :root {
       --fundo: #f6f7fb; --cartao: #ffffff; --texto: #161a2b; --suave: #5b6178; --borda: #e2e5ef;
-      --papo: #2952e3; --papo-2: #16c26a; --conta: #10b981; --conta-2: #0d9488; --conta-texto: #0f766e; --kime-texto: #c8102e;
+      --papo: #2952e3; --papo-2: #16c26a; --conta: #10b981; --conta-2: #0d9488; --conta-texto: #0f766e; --kime-texto: #c8102e; --obra-texto: #1d4ed8;
     }
     @media (prefers-color-scheme: dark) {
-      :root { --fundo: #0f1220; --cartao: #181c2e; --texto: #eef0f8; --suave: #a6abc2; --borda: #2a2f47; --conta-texto: #34d399; --kime-texto: #f09595; }
+      :root { --fundo: #0f1220; --cartao: #181c2e; --texto: #eef0f8; --suave: #a6abc2; --borda: #2a2f47; --conta-texto: #34d399; --kime-texto: #f09595; --obra-texto: #93b4fd; }
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--fundo); color: var(--texto); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -30,11 +30,12 @@
     .ir { margin-top: auto; font-weight: 600; }
     .papo .ir { color: var(--papo); }
     .conta .ir { color: var(--conta-texto); }
-    .conta .icone img, .radi .icone img, .kime .icone img { width: 56px; height: 56px; border-radius: 16px; }
+    .conta .icone img, .radi .icone img, .kime .icone img, .obra .icone img { width: 56px; height: 56px; border-radius: 16px; }
     .app h2 em { font-style: normal; color: var(--conta-2); }
     .antes { font-size: 15px; color: var(--suave); }
     .radi .ir { color: #c0306f; }
     .kime .ir { color: var(--kime-texto); }
+    .obra .ir { color: var(--obra-texto); }
     footer { color: var(--suave); font-size: 14px; margin-top: 40px; }
   </style>
 </head>
@@ -71,6 +72,13 @@
         <p>Para academias e escolas de luta: agenda, check-in, graduação, cobrança por Pix e repasses aos professores.</p>
         <span class="versao">Em breve no Android e no iPhone</span>
         <span class="ir">Conhecer →</span>
+      </a>
+      <a class="app obra" href="https://luizflaviomatias.github.io/obracertapro-site/">
+        <span class="icone" aria-hidden="true"><img src="obracertapro/obracertapro-icone.svg" alt=""></span>
+        <h2>ObraCertaPRO</h2>
+        <p>Para empreiteiros: orçamento com BDI, previsto x realizado, aditivos, medições e proposta em PDF. Funciona sem internet.</p>
+        <span class="versao">No navegador do celular ou do computador</span>
+        <span class="ir">Conhecer e abrir →</span>
       </a>
     </div>
     <footer>As versões novas aparecem aqui sozinhas, assim que são publicadas.<br><a href="termos/" style="color:inherit">Termos de Uso</a> · <a href="privacidade/" style="color:inherit">Política de Privacidade</a></footer>
