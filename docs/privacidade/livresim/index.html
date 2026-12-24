@@ -16,7 +16,7 @@
 
     <p class="destaque"><b>Resumo:</b> o LivreSim (antes chamado ContaCerta) não pede nome, CPF nem senha, e os seus lançamentos ficam no seu aparelho: não vão para nenhum servidor nosso.
       No Android, se o Backup do Google estiver ligado no celular, uma cópia deles vai para o backup da <b>sua</b> conta Google, para voltar num celular novo.
-      Para cobrar a assinatura, a Stripe recebe os dados do pagamento, e nós guardamos só o código do aparelho e até quando está pago.
+      Para cobrar a assinatura, quem recebe os dados do pagamento é a Stripe ou, se você instalou pela Google Play, o Google; nós guardamos só o código do aparelho e até quando está pago.
       Ao ler um cupom fiscal, a foto é lida no próprio aparelho e descartada; saem dele só o CNPJ da loja (para achar o nome dela) e o endereço de consulta da nota na SEFAZ.
       Não usamos anúncios, não vendemos dados e não rastreamos você.</p>
 
@@ -27,8 +27,9 @@
     <h2 id="dados">2. Quais dados e para quê</h2>
     <table>
       <tr><th>Dado</th><th>Para quê</th><th>Onde fica</th></tr>
-      <tr><td><b>Pagamento:</b> nome, e-mail, país e cartão (ou, no Pix, os dados que o Pix exige para a cobrança, como CPF e banco) informados na hora de assinar</td><td>Cobrar a assinatura, enviar recibos e permitir cancelar</td><td>Na Stripe e, no Pix, também no seu banco. Nós vemos nome, e-mail, valores e situação da assinatura, mas <b>nunca</b> o número do cartão nem os dados da conta no banco</td></tr>
-      <tr><td><b>Código do aparelho:</b> um código aleatório criado quando o app é instalado</td><td>Ligar a assinatura ao aparelho e liberar o app</td><td>No aparelho e no emissor de licenças (Cloudflare), junto com o número da assinatura e a data até quando está pago</td></tr>
+      <tr><td><b>Pagamento pelo site:</b> nome, e-mail, país e cartão (ou, no Pix, os dados que o Pix exige para a cobrança, como CPF e banco) informados na hora de assinar</td><td>Cobrar a assinatura, enviar recibos e permitir cancelar</td><td>Na Stripe e, no Pix, também no seu banco. Nós vemos nome, e-mail, valores e situação da assinatura, mas <b>nunca</b> o número do cartão nem os dados da conta no banco</td></tr>
+      <tr><td><b>Pagamento pela Google Play:</b> os dados da sua conta Google e a forma de pagamento dela</td><td>Cobrar a assinatura, enviar recibos e permitir cancelar ou reembolsar</td><td>No Google, sob as regras dele. Nós vemos informações do pedido, como número, data, valor, país e situação, mas <b>nunca</b> o número do cartão nem os dados da conta no banco. O app guarda no aparelho só a data em que conferiu a assinatura pela última vez</td></tr>
+      <tr><td><b>Código do aparelho:</b> um código aleatório criado quando o app é instalado</td><td>Ligar a assinatura feita pelo site ao aparelho e liberar o app. O app instalado pela Google Play também consulta esse código, para reconhecer quem já assinava pelo site</td><td>No aparelho e, para quem assina pelo site, no emissor de licenças (Cloudflare), junto com o número da assinatura e a data até quando está pago</td></tr>
       <tr><td><b>Lançamentos:</b> recebimentos, gastos, categorias, contas, tarefas e preferências</td><td>O funcionamento do app</td><td>No seu aparelho ou navegador (versão para iPhone). Não são enviados para nenhum servidor nosso</td></tr>
       <tr><td><b>Backup no Android:</b> uma cópia dos lançamentos, tarefas e preferências e, à parte, o código do aparelho, a licença da assinatura e a data de início do teste grátis</td><td>Trazer os dados e a assinatura de volta quando você instala o app num celular novo ou reinstala o app</td><td>Numa pasta interna do app no celular e, se o Backup do Google estiver ligado, no backup da sua conta Google. Nós não temos acesso a essa cópia</td></tr>
       <tr><td><b>Cupom fiscal:</b> a foto ou o QR Code do cupom que você escolher ler (NFC-e, NF-e ou CF-e SAT)</td><td>Preencher loja, valor, dia e categoria do gasto, para você conferir antes de salvar</td><td>A foto é lida no aparelho e descartada: não é guardada nem enviada. Do cupom ficam no aparelho só o gasto que você salvar e a chave de acesso da nota (para avisar se o mesmo cupom for lançado de novo)</td></tr>
@@ -47,7 +48,9 @@
       <li>abre o <b>endereço de consulta da nota</b> que está no QR Code, sempre na página oficial da Secretaria da Fazenda (SEFAZ) do estado (endereços terminados em .gov.br), para buscar o valor quando o QR Code não o traz. Se você informou o CPF na compra, essa página pode mostrá-lo; o app usa só o nome da loja, o valor e a data, e não guarda o resto.</li>
     </ul>
     <p>Esses serviços recebem o endereço IP do aparelho, como em qualquer acesso a um site. Se você não usar a leitura de cupom, nada disso acontece.</p>
-    <p>Para ver se há versão nova, o app consulta a página de atualizações no GitHub, que recebe o endereço IP como em qualquer acesso a um site.
+    <p>Para ver se há versão nova, o app instalado pelo site consulta a página de atualizações no GitHub, que recebe o endereço IP como em qualquer acesso a um site.
+      O app instalado pela Google Play é atualizado por ela e não faz essa consulta.
+      Para mostrar a cotação do dólar, o app consulta a <a href="https://docs.awesomeapi.com.br/">AwesomeAPI</a> ou, na falta dela, a nossa página no GitHub; elas também recebem o endereço IP, e nenhum dado seu.
       O app não usa ferramentas de anúncio, de análise de comportamento nem cookies de rastreamento.</p>
 
     <h2 id="bases">3. Base legal</h2>
@@ -60,10 +63,12 @@
     <h2 id="compartilhamento">4. Com quem os dados são compartilhados</h2>
     <p>Só com os serviços necessários para o app funcionar, que tratam os dados em nosso nome:</p>
     <ul>
-      <li><b>Stripe</b>: pagamentos, recibos e portal da assinatura.</li>
+      <li><b>Stripe</b>: pagamentos, recibos e portal da assinatura feita pelo site.</li>
       <li><b>Cloudflare</b>: emissor de licenças (código do aparelho e situação da assinatura).</li>
       <li><b>GitHub</b>: página do app, versão para iPhone, downloads e avisos de atualização.</li>
     </ul>
+    <p>Na assinatura pela <b>Google Play</b>, é o Google que cobra, emite o recibo e cuida dos dados do pagamento, pelas próprias regras
+      (<a href="https://policies.google.com/privacy">Política de Privacidade do Google</a>).</p>
     <p>Na leitura de cupom fiscal, quando você a usa, o app também consulta serviços que não trabalham para nós e seguem as próprias regras:</p>
     <ul>
       <li><b>BrasilAPI</b>: recebe o CNPJ da loja.</li>
@@ -77,7 +82,7 @@
     <h2 id="prazo">5. Por quanto tempo</h2>
     <ul>
       <li>Dados da assinatura (código do aparelho, número da assinatura e período pago): enquanto a assinatura existir e, depois, pelo prazo necessário para cumprir obrigações legais e resolver eventuais disputas.</li>
-      <li>Registros de pagamento na Stripe: pelo prazo que a lei e as regras de pagamento exigem.</li>
+      <li>Registros de pagamento na Stripe ou na Google Play: pelo prazo que a lei e as regras de pagamento exigem.</li>
       <li>Foto do cupom fiscal: nenhum; é descartada assim que lida.</li>
       <li>Lançamentos no aparelho: até você apagá-los, limpar os dados do navegador ou desinstalar o app.</li>
       <li>Cópia no backup da sua conta Google: pelo prazo e pelas regras do Google; você pode apagá-la pelas configurações de backup da sua conta Google ou do Android.</li>
@@ -88,7 +93,7 @@
       portabilidade, informação sobre com quem compartilhamos e revisão de decisões automatizadas.
       Escreva para <a href="mailto:digitalworktechnologyconsult@gmail.com">digitalworktechnologyconsult@gmail.com</a>; respondemos em até 15 dias.
       Você também pode reclamar na Autoridade Nacional de Proteção de Dados (<a href="https://www.gov.br/anpd">ANPD</a>).</p>
-    <p>Para trocar o cartão, ver recibos ou cancelar, use <b>Mais → Assinatura → Gerenciar ou cancelar assinatura</b> no app.</p>
+    <p>Para trocar a forma de pagamento ou cancelar, use <b>Mais → Assinatura → Gerenciar ou cancelar assinatura</b> no app.</p>
 
     <h2 id="seguranca">7. Segurança</h2>
     <p>As conexões usam criptografia (HTTPS). A licença é assinada digitalmente, e o app só tem a chave para conferir, não para criar licenças.
