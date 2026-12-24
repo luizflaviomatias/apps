@@ -6,8 +6,11 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const DOCS = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs');
-const PAGINAS = ['da-o-papo/index.html', 'da-o-papo/documentacao/index.html', 'livresim/index.html'];
-const PAGINAS_COM_PRECO = ['da-o-papo/index.html', 'livresim/index.html'];
+const PAGINAS = [
+  'da-o-papo/index.html', 'da-o-papo/documentacao/index.html', 'livresim/index.html',
+  'termos/da-o-papo/index.html', 'privacidade/da-o-papo/index.html',
+];
+const PRECO_POR_PAGINA = { 'da-o-papo/index.html': /Grátis/, 'livresim/index.html': /R\$ 3,99 por mês/ };
 
 const ler = (caminho) => readFileSync(caminho, 'utf8');
 const enderecosDe = (html) => [...html.matchAll(/\s(?:href|src|poster|data-versao)="([^"]+)"/g)].map(([, endereco]) => endereco);
@@ -36,10 +39,10 @@ for (const pagina of PAGINAS) {
   });
 }
 
-for (const pagina of PAGINAS_COM_PRECO) {
+for (const [pagina, preco] of Object.entries(PRECO_POR_PAGINA)) {
   test(`${pagina}: o preço aparece antes da primeira seção depois da abertura`, () => {
     const html = ler(join(DOCS, pagina));
     const abertura = html.slice(html.indexOf('<h1'), html.indexOf('<h2'));
-    assert.match(abertura, /R\$ 3,99 por mês/);
+    assert.match(abertura, preco);
   });
 }
