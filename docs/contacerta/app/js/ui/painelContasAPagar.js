@@ -1,9 +1,8 @@
 import { SITUACAO } from '../dominio/contasAPagar.js';
-import { PERIODO } from '../dominio/orcamento.js';
+import { abasDasQuinzenas, ouvirTrocaDeQuinzena } from './abasDasQuinzenas.js';
 import { cabecalhoDePeriodo, ouvirTrocaDePeriodo } from './cabecalhoDePeriodo.js';
 import { escaparHtml } from './formatacao.js';
 
-const TITULO_DA_QUINZENA = { [PERIODO.PRIMEIRA]: 'mes.quinzena.primeira', [PERIODO.SEGUNDA]: 'mes.quinzena.segunda' };
 const TEXTOS_DO_MES = { nenhuma: 'contas.nenhumaNoMes', tudoPago: 'contas.tudoPago', nenhumaComValor: 'contas.nenhumaComValor' };
 const TEXTOS_DA_QUINZENA = { nenhuma: 'contas.nenhumaNaQuinzena', tudoPago: 'contas.tudoPagoNaQuinzena', nenhumaComValor: 'contas.nenhumaNaQuinzena' };
 
@@ -15,10 +14,7 @@ const TEXTOS_DA_QUINZENA = { nenhuma: 'contas.nenhumaNaQuinzena', tudoPago: 'con
  */
 export function criarPainelContasAPagar(container, { local, aoTrocarMes, aoTrocarPeriodo, aoMarcarPagamento, aoMarcarPagamentoEm }) {
   ouvirTrocaDePeriodo(container, aoTrocarMes);
-  container.addEventListener('click', (evento) => {
-    const aba = evento.target.closest('button[data-periodo]');
-    if (aba) aoTrocarPeriodo(aba.dataset.periodo);
-  });
+  ouvirTrocaDeQuinzena(container, aoTrocarPeriodo);
   container.addEventListener('change', (evento) => {
     const caixa = evento.target;
     if (!caixa.matches('.campo-pago')) return;
@@ -35,13 +31,18 @@ export function criarPainelContasAPagar(container, { local, aoTrocarMes, aoTroca
   function renderizar({ ano, mes, resumo, periodos = [], periodoAtivo, atrasadasAnteriores = { contas: [], totalCentavos: 0 } }) {
     const { t } = local;
     const temQuinzenas = periodos.length > 1;
+    const resumoDe = (periodoDaAba) => periodos.find(({ periodo }) => periodo === periodoDaAba).resumo;
     const aberto = temQuinzenas ? (periodos.find(({ periodo }) => periodo === periodoAtivo) ?? periodos[0]) : { resumo };
     const textos = temQuinzenas ? TEXTOS_DA_QUINZENA : TEXTOS_DO_MES;
     container.innerHTML = `
       ${cabecalhoDePeriodo({
         titulo: local.mesEAno({ ano, mes }), rotuloAnterior: t('periodo.mesAnterior'), rotuloSeguinte: t('periodo.mesSeguinte'),
       })}
-      ${temQuinzenas ? abasDasQuinzenas(periodos, aberto.periodo, local) : ''}
+      ${abasDasQuinzenas({
+        periodos: periodos.map(({ periodo }) => periodo),
+        aberto: aberto.periodo,
+        detalheDe: (periodo) => `${t('contas.faltaPagar')} <strong>${local.formatarMoeda(resumoDe(periodo).totalEmAberto)}</strong>`,
+      }, t)}
       ${cartaoDoResumo(aberto.resumo, textos, temQuinzenas ? resumo : undefined, local)}
       ${grupoDeMesesAnteriores(atrasadasAnteriores, local)}
       ${aberto.resumo.grupos.length === 0
@@ -50,17 +51,6 @@ export function criarPainelContasAPagar(container, { local, aoTrocarMes, aoTroca
   }
 
   return { renderizar };
-}
-
-function abasDasQuinzenas(periodos, periodoAberto, { t, formatarMoeda }) {
-  return `
-    <div class="abas-quinzena" role="tablist" aria-label="${t('mes.quinzenas')}">
-      ${periodos.map(({ periodo, resumo }) => `
-        <button type="button" class="aba-quinzena" role="tab" aria-selected="${periodo === periodoAberto}" data-periodo="${periodo}">
-          <span class="aba-quinzena__titulo">${t(TITULO_DA_QUINZENA[periodo])}</span>
-          <span class="aba-quinzena__saldo">${t('contas.faltaPagar')} <strong>${formatarMoeda(resumo.totalEmAberto)}</strong></span>
-        </button>`).join('')}
-    </div>`;
 }
 
 /** `doMes` só vem no modo quinzenal: o total do mês inteiro, embaixo do resumo da quinzena aberta. */

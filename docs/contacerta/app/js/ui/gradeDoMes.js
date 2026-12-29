@@ -1,22 +1,17 @@
 import { ehCategoriaConhecida } from '../dominio/categorias.js';
 import { ErroValorInvalido } from '../dominio/dinheiro.js';
-import { fonteDoLancamento, temVariasFontes } from '../dominio/fontes.js';
+import { fonteDoLancamento, fontesEmUso, temVariasFontes } from '../dominio/fontes.js';
 import {
-  PERIODO, TIPO, lancamentosDoIntervalo, periodosDoMes, totalizar,
+  TIPO, lancamentosDoIntervalo, periodosDoMes, totalizar,
 } from '../dominio/orcamento.js';
 import { totalizarPorFonte } from '../dominio/saldoPorFonte.js';
 import { VALOR_OCULTO } from '../i18n/localizacao.js';
+import { TITULO_DO_PERIODO, abasDasQuinzenas } from './abasDasQuinzenas.js';
 import { escaparHtml } from './formatacao.js';
 import { ICONE } from './icones.js';
 import { nomeDaCategoria } from './nomesDasCategorias.js';
 import { nomeDaFonte } from './nomesDasFontes.js';
 import { atualizarSaldoPorFonte, cartaoDoSaldoPorFonte, saldoPorFonteEstaAberto } from './saldoPorFonte.js';
-
-const CHAVE_DO_TITULO = {
-  [PERIODO.PRIMEIRA]: 'mes.quinzena.primeira',
-  [PERIODO.SEGUNDA]: 'mes.quinzena.segunda',
-  [PERIODO.MES_INTEIRO]: 'mes.mesInteiro',
-};
 
 const TEXTOS_DO_GRUPO = {
   [TIPO.RECEITA]: { titulo: 'mes.recebimentos', botao: 'mes.adicionarRecebimento', total: 'recebido' },
@@ -30,16 +25,16 @@ const TEXTOS_DO_GRUPO = {
  * Tocar no dia (com um lápis) abre o lançamento inteiro para editar (`aoEditar`).
  * Cada gasto tem a etiqueta da categoria; ao tocar nela, `aoCategorizar` abre a troca.
  * Com mais de uma fonte de recebimento no cadastro, cada lançamento mostra a sua (`aoTrocarFonte` abre a troca) e o
- * saldo por fonte aparece no fim.
+ * saldo por fonte aparece no fim. Os gastos ficam separados pela fonte que paga, com o total de cada uma.
  * Tocar no título de Recebimentos ou de Gastos mostra ou esconde a lista (`aoAlternarGrupo`); escondida, fica o total.
  * Os lançamentos ainda sem valor ficam recolhidos em "Sem valor (12)"; no mês em que nada tem valor, todos aparecem.
  * Com os valores ocultos, o campo de valor mostra a máscara e não aceita digitação.
  * Totais: o que entrou, o que foi gasto, o que foi guardado (reserva, poupança: não é gasto) e o que sobrou.
- * No modo quinzenal, a sobra da 1ª quinzena entra no saldo da 2ª. Os totais do mês inteiro ficam em `resumoDoMes.js`.
+ * Cada quinzena tem o seu saldo, sem somar o da outra; o saldo por fonte é o do período aberto.
  */
 export function criarGradeDoMes(container, { local, ...acoes }) {
   let periodosExibidos = [];
-  let sobraDeCadaFonte = {};
+  let periodoAberto;
   /** O período na tela e, por tipo de lançamento, se "Sem valor" está aberto. */
   let semValor = { periodo: undefined, aberto: {} };
 
@@ -68,21 +63,25 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
   });
 
   /** @param {{ modo: string, ano: number, mes: number, lancamentos: object[], periodoAtivo: string,
-   *           gruposFechados?: string[], sobraAnteriorPorFonte?: Record<string, number> }} dados
+   *           gruposFechados?: string[] }} dados
    *   gruposFechados: tipos de lançamento com a lista escondida */
-  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo, gruposFechados = [], sobraAnteriorPorFonte = {} }) {
+  function renderizar({ modo, ano, mes, lancamentos, periodoAtivo, gruposFechados = [] }) {
     const { t } = local;
-    sobraDeCadaFonte = sobraAnteriorPorFonte;
     periodosExibidos = periodosDoMes(modo, ano, mes);
-    const periodoAberto = periodosExibidos.find(({ periodo }) => periodo === periodoAtivo) ?? periodosExibidos[0];
+    periodoAberto = periodosExibidos.find(({ periodo }) => periodo === periodoAtivo) ?? periodosExibidos[0];
     const temVariosPeriodos = periodosExibidos.length > 1;
-    lembrarSemValor(`${ano}-${mes}-${periodoAberto.periodo}`, lancamentosDoIntervalo(lancamentos, periodoAberto));
+    const doPeriodo = lancamentosDoIntervalo(lancamentos, periodoAberto);
+    lembrarSemValor(`${ano}-${mes}-${periodoAberto.periodo}`, doPeriodo);
     container.innerHTML = `
-      ${temVariosPeriodos ? abasDosPeriodos(periodosExibidos, periodoAberto.periodo, t) : ''}
-      ${cartaoDoPeriodo(periodoAberto, lancamentos, {
+      ${abasDasQuinzenas({
+        periodos: periodosExibidos.map(({ periodo }) => periodo),
+        aberto: periodoAberto.periodo,
+        detalheDe: (periodo) => `${t('mes.saldo')} <strong data-total="${periodo}-saldo"></strong>`,
+      }, t)}
+      ${cartaoDoPeriodo(periodoAberto, doPeriodo, {
         comRodape: temVariosPeriodos, semValorAberto: semValor.aberto, gruposFechados,
       }, local)}
-      ${cartaoDoSaldoPorFonte(saldosPorFonte(lancamentos), local, { aberto: saldoPorFonteEstaAberto(container) })}`;
+      ${cartaoDoSaldoPorFonte(totalizarPorFonte(doPeriodo), local, { aberto: saldoPorFonteEstaAberto(container) })}`;
     atualizarTotais(lancamentos);
   }
 
@@ -102,18 +101,20 @@ export function criarGradeDoMes(container, { local, ...acoes }) {
   }
 
   function atualizarTotais(lancamentos) {
-    atualizarSaldoPorFonte(container, saldosPorFonte(lancamentos), local);
-    let sobraDoPeriodoAnterior = 0;
+    const saldosPorFonte = totalizarPorFonte(lancamentosDoIntervalo(lancamentos, periodoAberto));
+    atualizarSaldoPorFonte(container, saldosPorFonte, local);
+    escreverGastoDeCadaFonte(saldosPorFonte);
     for (const intervalo of periodosExibidos) {
-      const doPeriodo = totalizar(lancamentosDoIntervalo(lancamentos, intervalo));
-      escreverTotal(`${intervalo.periodo}-sobra`, sobraDoPeriodoAnterior);
-      exibirTotais(intervalo.periodo, { ...doPeriodo, saldo: doPeriodo.saldo + sobraDoPeriodoAnterior });
-      sobraDoPeriodoAnterior += doPeriodo.saldo;
+      exibirTotais(intervalo.periodo, totalizar(lancamentosDoIntervalo(lancamentos, intervalo)));
     }
   }
 
-  function saldosPorFonte(lancamentos) {
-    return totalizarPorFonte(lancamentos).map((saldo) => ({ ...saldo, anterior: sobraDeCadaFonte[saldo.fonte] ?? 0 }));
+  /** Como no total de Gastos, o que foi guardado não entra: a soma das fontes é o gasto do período. */
+  function escreverGastoDeCadaFonte(saldosPorFonte) {
+    const gastoPorFonte = new Map(saldosPorFonte.map(({ fonte, gasto }) => [fonte, gasto]));
+    for (const elemento of container.querySelectorAll('[data-gasto-da-fonte]')) {
+      elemento.textContent = local.formatarMoeda(gastoPorFonte.get(elemento.dataset.gastoDaFonte) ?? 0);
+    }
   }
 
   function exibirTotais(prefixo, { recebido, gasto, guardado, saldo }) {
@@ -174,23 +175,10 @@ function blocoDeTotal(rotulo, chave) {
           <strong class="total__valor" data-total="${chave}"></strong></div>`;
 }
 
-function abasDosPeriodos(periodos, periodoAtivo, t) {
-  return `
-    <div class="abas-quinzena" role="tablist" aria-label="${t('mes.quinzenas')}">
-      ${periodos.map(({ periodo }) => `
-        <button class="aba-quinzena" role="tab" aria-selected="${periodo === periodoAtivo}"
-                data-acao="trocar-periodo" data-periodo="${periodo}">
-          <span class="aba-quinzena__titulo">${t(CHAVE_DO_TITULO[periodo])}</span>
-          <span class="aba-quinzena__saldo">${t('mes.saldo')} <strong data-total="${periodo}-saldo"></strong></span>
-        </button>`).join('')}
-    </div>`;
-}
-
-function cartaoDoPeriodo(intervalo, lancamentos, { comRodape, semValorAberto, gruposFechados }, local) {
+function cartaoDoPeriodo(intervalo, doPeriodo, { comRodape, semValorAberto, gruposFechados }, local) {
   const { t } = local;
   const { periodo, primeiroDia, ultimoDia } = intervalo;
-  const titulo = t(CHAVE_DO_TITULO[periodo]);
-  const doPeriodo = lancamentosDoIntervalo(lancamentos, intervalo);
+  const titulo = t(TITULO_DO_PERIODO[periodo]);
   const grupo = (tipo) => grupoDeLancamentos(tipo, intervalo, doPeriodo.filter((lancamento) => lancamento.tipo === tipo),
     { semValorAberto, fechado: gruposFechados.includes(tipo) }, local);
   return `
@@ -202,11 +190,10 @@ function cartaoDoPeriodo(intervalo, lancamentos, { comRodape, semValorAberto, gr
       ${grupo(TIPO.DESPESA)}
       ${comRodape ? `
       <footer class="quinzena__rodape">
-        ${periodo === PERIODO.SEGUNDA ? blocoDeTotal(t('mes.sobraDaPrimeira'), `${periodo}-sobra`) : ''}
         ${blocoDeTotal(t('mes.recebido'), `${periodo}-recebido`)}
         ${blocoDeTotal(t('mes.gasto'), `${periodo}-gasto`)}
         ${blocoDeTotal(t('mes.guardado'), `${periodo}-guardado`)}
-        ${blocoDeTotal(t(periodo === PERIODO.SEGUNDA ? 'mes.saldoComSobra' : 'mes.saldo'), `${periodo}-saldo`)}
+        ${blocoDeTotal(t('mes.saldo'), `${periodo}-saldo`)}
       </footer>` : ''}
     </section>`;
 }
@@ -229,10 +216,11 @@ function grupoDeLancamentos(tipo, { periodo, primeiroDia, ultimoDia }, itens, { 
                 aria-label="${t(textos.botao)}" title="${t(textos.botao)}">${ICONE.mais}</button>
       </div>
       <div id="lista-${tipo}" ${fechado ? 'hidden' : ''}>
+      ${tipo === TIPO.DESPESA && temVariasFontes() && itens.length > 0 ? listasPorFonte(aMostra, local) : `
       <ul class="lista-lancamentos">
         ${itens.length === 0 ? `<li class="lista-vazia">${t('mes.nenhumLancamento')}</li>` : ''}
         ${linhas(aMostra, local)}
-      </ul>
+      </ul>`}
       ${recolhidos.length === 0 ? '' : `
       <details class="sem-valor" data-tipo="${tipo}" ${semValorAberto[tipo] ? 'open' : ''}>
         <summary>${t('mes.semValor', { n: recolhidos.length })}</summary>
@@ -240,6 +228,20 @@ function grupoDeLancamentos(tipo, { periodo, primeiroDia, ultimoDia }, itens, { 
       </details>`}
       </div>
     </div>`;
+}
+
+/** Os gastos separados pela fonte que paga, na ordem do cadastro; fonte que não paga nada no período não aparece. */
+function listasPorFonte(gastos, local) {
+  return fontesEmUso().map(({ id }) => {
+    const daFonte = gastos.filter((gasto) => fonteDoLancamento(gasto) === id);
+    if (daFonte.length === 0) return '';
+    const nome = escaparHtml(nomeDaFonte(local, id));
+    return `
+      <section class="gastos-da-fonte" aria-label="${nome}">
+        <h5 class="gastos-da-fonte__topo">${ICONE.carteira}<span>${nome}</span><strong data-gasto-da-fonte="${escaparHtml(id)}"></strong></h5>
+        <ul class="lista-lancamentos">${linhas(daFonte, local)}</ul>
+      </section>`;
+  }).join('');
 }
 
 const temValor = ({ valorCentavos }) => valorCentavos > 0;

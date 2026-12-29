@@ -324,21 +324,24 @@ function somarValores(lancamentos) {
 }
 
 /**
- * O que sobrou (ou faltou) nos meses do ano antes de `mes`: entra como ponto de partida do mês.
+ * O ano na visão escolhida: 12 meses ou 24 quinzenas, em ordem.
  * @param {Array<Array>} lancamentosPorMes - 12 listas, de janeiro (0) a dezembro (11).
+ * @returns {Array<{ mes: number, periodo: string, lancamentos: object[] }>}
  */
-export function sobraDosMesesAnteriores(lancamentosPorMes, mes) {
-  return somar(lancamentosPorMes.slice(0, mes).map((lancamentos) => totalizar(lancamentos).saldo));
+export function dividirAnoEmPeriodos(lancamentosPorMes, modo, ano) {
+  return lancamentosPorMes.flatMap((lancamentos, mes) => periodosDoMes(modo, ano, mes).map((intervalo) => ({
+    mes, periodo: intervalo.periodo, lancamentos: lancamentosDoIntervalo(lancamentos, intervalo),
+  })));
 }
 
-/** @param {Array<Array>} lancamentosPorMes - 12 listas, de janeiro (0) a dezembro (11). */
-export function resumirAno(lancamentosPorMes) {
-  const totaisPorMes = lancamentosPorMes.map(totalizar);
-  const recebido = somar(totaisPorMes.map((total) => total.recebido));
-  const gasto = somar(totaisPorMes.map((total) => total.gasto));
-  const guardado = somar(totaisPorMes.map((total) => total.guardado));
-  const saidas = lancamentosPorMes.flat().filter((lancamento) => lancamento.tipo === TIPO.DESPESA);
-  const gastosPorCategoria = agruparGastosPorCategoria(lancamentosPorMes.flat().filter((lancamento) => !ehDinheiroGuardado(lancamento)));
+/** @param {Array<Array>} lancamentosPorPeriodo - uma lista por mês ou por quinzena do ano, em ordem. */
+export function resumirAno(lancamentosPorPeriodo) {
+  const totaisPorPeriodo = lancamentosPorPeriodo.map(totalizar);
+  const recebido = somar(totaisPorPeriodo.map((total) => total.recebido));
+  const gasto = somar(totaisPorPeriodo.map((total) => total.gasto));
+  const guardado = somar(totaisPorPeriodo.map((total) => total.guardado));
+  const saidas = lancamentosPorPeriodo.flat().filter((lancamento) => lancamento.tipo === TIPO.DESPESA);
+  const gastosPorCategoria = agruparGastosPorCategoria(lancamentosPorPeriodo.flat().filter((lancamento) => !ehDinheiroGuardado(lancamento)));
 
   return {
     recebido,
@@ -349,20 +352,20 @@ export function resumirAno(lancamentosPorMes) {
     jaSaiu: somarValores(saidas.filter((lancamento) => lancamento.pago)),
     /** Gastos e valores guardados ainda não pagos: previstos (meses copiados para a frente, contas em aberto). */
     previsto: somarValores(saidas.filter((lancamento) => !lancamento.pago)),
-    mediaMensalDeGasto: mediaDosMesesComGasto(totaisPorMes),
+    mediaDeGasto: mediaDosPeriodosComGasto(totaisPorPeriodo),
     percentualComprometido: recebido === 0 ? 0 : Math.round((gasto / recebido) * 100),
     percentualGuardado: recebido === 0 ? 0 : Math.round((guardado / recebido) * 100),
-    gastosPorMes: totaisPorMes.map((total) => total.gasto),
-    guardadoPorMes: totaisPorMes.map((total) => total.guardado),
+    gastosPorPeriodo: totaisPorPeriodo.map((total) => total.gasto),
+    guardadoPorPeriodo: totaisPorPeriodo.map((total) => total.guardado),
     gastosPorCategoria,
     maiorCategoria: gastosPorCategoria[0] ?? { descricao: '—', totalCentavos: 0 },
   };
 }
 
-/** Média só dos meses que têm gasto: meses futuros ainda zerados não puxam a média para baixo. */
-function mediaDosMesesComGasto(totaisPorMes) {
-  const gastosDosMeses = totaisPorMes.map((total) => total.gasto).filter((gasto) => gasto > 0);
-  return gastosDosMeses.length === 0 ? 0 : Math.round(somar(gastosDosMeses) / gastosDosMeses.length);
+/** Média só dos períodos que têm gasto: os futuros, ainda zerados, não puxam a média para baixo. */
+function mediaDosPeriodosComGasto(totaisPorPeriodo) {
+  const gastosDosPeriodos = totaisPorPeriodo.map((total) => total.gasto).filter((gasto) => gasto > 0);
+  return gastosDosPeriodos.length === 0 ? 0 : Math.round(somar(gastosDosPeriodos) / gastosDosPeriodos.length);
 }
 
 function somar(valores) {

@@ -25,9 +25,9 @@ export function criarBloqueioNativo({ autenticacao, protecaoDaTela, ciclo }) {
       // No app nativo o método do plugin se chama internalAuthenticate; o authenticate() da documentação
       // é um invólucro do pacote npm, que este app (sem empacotador) não carrega.
       await autenticacao.internalAuthenticate({
+        // No Android, a descrição da janela; repetir no androidSubtitle mostraria a frase duas vezes.
         reason: textos.motivo,
         androidTitle: textos.titulo,
-        androidSubtitle: textos.motivo,
         cancelTitle: textos.cancelar,
         allowDeviceCredential: true,
         androidConfirmationRequired: false,

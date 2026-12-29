@@ -42,14 +42,14 @@ import { usarFontes } from './dominio/fontes.js';
 import { resumirGastosPorCategoria } from './dominio/gastosPorCategoria.js';
 import { corrigirPelaInflacao, inflacaoEntreAnos } from './dominio/inflacao.js';
 import {
-  MODO, TIPO, deslocarMes, diasNoMes, lancamentosDoIntervalo, mesesSeguintes, periodoDoDia, periodosDoMes, resumirAno, retirarCategorias,
-  sobraDosMesesAnteriores, totalizar,
+  MESES_NO_ANO, MODO, TIPO, deslocarMes, diasNoMes, dividirAnoEmPeriodos, lancamentosDoIntervalo, mesesSeguintes, periodoDoDia,
+  periodosDoMes, resumirAno, retirarCategorias, totalizar,
 } from './dominio/orcamento.js';
 import {
   avaliarTetos, compararCom503020, compromissoDasParcelas, custoMensalDoBasico, planoDoObjetivo, resumirDividas,
   situacaoDaReserva, tetosEmAlerta,
 } from './dominio/planejamento.js';
-import { detalharPorFonte, sobraAnteriorPorFonte, totalizarPorFonte } from './dominio/saldoPorFonte.js';
+import { detalharPorFonte, totalizarPorFonte } from './dominio/saldoPorFonte.js';
 import { SITUACAO_DA_TAREFA, organizarTarefas } from './dominio/tarefas.js';
 import { aplicarTextosNaPagina, criarLocalizacao } from './i18n/localizacao.js';
 import { enderecoDoPortal } from './dominio/licenca.js';
@@ -93,7 +93,7 @@ import { criarPainelComparacao } from './ui/painelComparacao.js';
 import { criarPainelContasAPagar } from './ui/painelContasAPagar.js';
 import { criarPainelEvolucao } from './ui/painelEvolucao.js';
 import { criarPainelGraficoDeGastos } from './ui/painelGraficoDeGastos.js';
-import { VISAO, criarPainelPorFonte } from './ui/painelPorFonte.js';
+import { VISAO_DO_ANO, criarPainelPorFonte } from './ui/painelPorFonte.js';
 import { criarPainelTarefas } from './ui/painelTarefas.js';
 import { criarRastro } from './ui/rastro.js';
 import { criarResumoDoMes } from './ui/resumoDoMes.js';
@@ -174,7 +174,6 @@ const avisoDeVersao = pluginDoAvisoDeVersao && criarAvisoDeVersaoNativo(pluginDo
 const ANO_ANTERIOR = 'ano-anterior';
 /** Até onde procurar, em volta de hoje, anos com lançamentos para oferecer na comparação. */
 const ANOS_PROCURADOS = Object.freeze({ antesDeHoje: 15, depoisDeHoje: 5 });
-const DEZEMBRO = 11;
 /** Até quantos meses para trás procurar contas não pagas, para mostrá-las no mês de hoje. */
 const MESES_DE_ATRASO_PROCURADOS = 3;
 /** Meses usados para saber o custo do básico para viver e a renda de costume. */
@@ -196,8 +195,8 @@ const estado = {
   periodo: periodoDoDia(modoDeControle(), hojeNaAbertura.dia),
   anoDoPainel: hojeNaAbertura.ano,
   anoComparado: ANO_ANTERIOR,
-  /** O relatório por fonte mostra o mês aberto ou o ano dele. */
-  visaoPorFonte: VISAO.MES,
+  /** O relatório por fonte mostra o período aberto ou o ano dele. */
+  porFonteNoAno: false,
   /** Lista mostrada na tela Tarefas; volta às abertas a cada abertura do app. */
   situacaoDasTarefas: SITUACAO_DA_TAREFA.ABERTAS,
   /** Data (ISO) do backup guardado no aparelho, lida ao abrir a tela Backup. */
@@ -377,27 +376,27 @@ const grade = criarGradeDoMes(elemento('grade-do-mes'), {
   aoEditar: proteger(acoes.editar),
   aoExcluir: proteger(acoes.excluir),
   aoAdicionar: proteger(acoes.incluir),
-  aoTrocarPeriodo: (periodo) => { estado.periodo = periodo; navegacao.renderizarTelaAtual(); },
+  aoTrocarPeriodo: abrirPeriodo,
   aoAlternarGrupo: lembrarGrupoDoMes,
 });
 const painelContas = criarPainelContasAPagar(elemento('painel-contas'), {
   local,
   aoTrocarMes: proteger(deslocarMesAberto),
-  aoTrocarPeriodo: (periodo) => { estado.periodo = periodo; navegacao.renderizarTelaAtual(); },
+  aoTrocarPeriodo: abrirPeriodo,
   aoMarcarPagamento: proteger(acoes.marcarPagamento),
   aoMarcarPagamentoEm: proteger(acoes.marcarPagamentoEm),
 });
 const painelComparacao = criarPainelComparacao(elemento('painel-comparacao'), {
-  local, aoTrocarMes: proteger(deslocarMesAberto),
+  local, aoTrocarMes: proteger(deslocarMesAberto), aoTrocarPeriodo: abrirPeriodo,
 });
 const painelPorFonte = criarPainelPorFonte(elemento('painel-por-fonte'), {
   local,
   aoTrocarPeriodo: proteger(deslocarPeriodoPorFonte),
-  aoTrocarVisao: (visao) => { estado.visaoPorFonte = visao; navegacao.renderizarTelaAtual(); },
+  aoTrocarVisao: trocarVisaoPorFonte,
   aoCadastrarFontes: () => navegacao.abrirTela('fontes'),
 });
 const painelGrafico = criarPainelGraficoDeGastos(elemento('painel-grafico'), {
-  local, aoTrocarMes: proteger(deslocarMesAberto),
+  local, aoTrocarMes: proteger(deslocarMesAberto), aoTrocarPeriodo: abrirPeriodo,
 });
 const painelEvolucao = criarPainelEvolucao(elemento('painel-evolucao'), {
   local,
@@ -533,8 +532,31 @@ function renderizarConviteDeAvisos() {
   conviteDeAvisos.renderizar(preferencias.obter().horarioDosAvisos);
 }
 
+// ── Período aberto ──────────────────────────────────────────────────────────
+/** O mês inteiro ou, no modo quinzenal, a quinzena escolhida nas abas: a mesma em todas as telas. */
+function intervaloAberto({ ano, mes } = estado) {
+  const periodos = periodosDoMes(modoDeControle(), ano, mes);
+  return periodos.find(({ periodo }) => periodo === estado.periodo) ?? periodos[0];
+}
+
+function lancamentosDoPeriodoAberto() {
+  return lancamentosDoIntervalo(acoes.lancamentosDoMes(), intervaloAberto());
+}
+
+/** O que as abas de quinzena dos relatórios precisam saber. */
+function abasDoPeriodoAberto() {
+  return {
+    periodos: periodosDoMes(modoDeControle(), estado.ano, estado.mes).map(({ periodo }) => periodo),
+    periodo: intervaloAberto().periodo,
+  };
+}
+
+function abrirPeriodo(periodo) {
+  estado.periodo = periodo;
+  navegacao.renderizarTelaAtual();
+}
+
 function renderizarMes() {
-  const mesesDoAno = repositorio.obterAno(estado.ano);
   renderizarCotacaoDoDolar();
   renderizarAvisoDeHoje();
   renderizarAvisoDosTetos();
@@ -546,8 +568,9 @@ function renderizarMes() {
     mesAtual: estado.ano === hoje.ano ? hoje.mes : undefined,
   });
   const lancamentos = acoes.lancamentosDoMes();
-  resumoDoMes.renderizar({ lancamentos, sobraAnterior: sobraDosMesesAnteriores(mesesDoAno, estado.mes) });
-  renderizarFaltaPagar(lancamentos);
+  const doPeriodo = lancamentosDoPeriodoAberto();
+  resumoDoMes.renderizar({ periodo: intervaloAberto().periodo, lancamentos: doPeriodo });
+  renderizarFaltaPagar(doPeriodo);
   grade.renderizar({
     modo: modoDeControle(),
     ano: estado.ano,
@@ -555,7 +578,6 @@ function renderizarMes() {
     lancamentos,
     periodoAtivo: estado.periodo,
     gruposFechados: gruposFechadosNoMes(),
-    sobraAnteriorPorFonte: sobraAnteriorPorFonte(mesesDoAno, estado.mes),
   });
   renderizarResumoDasTarefas();
 }
@@ -583,17 +605,18 @@ function gruposFechadosNoMes() {
 
 /** Durante a digitação de um valor: a lista não é redesenhada, para o campo não perder o foco. */
 function atualizarTotaisDoMes(lancamentos) {
-  resumoDoMes.atualizar(lancamentos);
+  const doPeriodo = lancamentosDoIntervalo(lancamentos, intervaloAberto());
+  resumoDoMes.atualizar(doPeriodo);
   grade.atualizarTotais(lancamentos);
-  renderizarFaltaPagar(lancamentos);
+  renderizarFaltaPagar(doPeriodo);
 }
 
-/** No atalho "Contas a pagar": quanto falta, ou que está tudo pago. Mês sem conta com valor não diz nada. */
+/** No atalho "Contas a pagar": quanto falta, ou que está tudo pago no período aberto. Sem conta com valor, não diz nada. */
 function renderizarFaltaPagar(lancamentos) {
   const { totalEmAberto, totalDoMes } = resumirContasAPagar(lancamentos, estado, relogio.hoje());
   const faltaPagar = elemento('falta-pagar');
   faltaPagar.hidden = totalDoMes === 0;
-  faltaPagar.textContent = totalEmAberto === 0 ? local.t('contas.tudoPago') : local.t('mes.faltaPagar', { valor: local.formatarMoeda(totalEmAberto) });
+  faltaPagar.textContent = totalEmAberto === 0 ? local.t(modoDeControle() === MODO.QUINZENAL ? 'contas.tudoPagoNaQuinzena' : 'contas.tudoPago') : local.t('mes.faltaPagar', { valor: local.formatarMoeda(totalEmAberto) });
 }
 
 /** Quantas tarefas faltam: no menu, abaixo de "Tarefas", e no contador do botão Tarefas da tela do mês. */
@@ -627,23 +650,32 @@ function renderizarContas() {
 function renderizarComparacao() {
   const mes = { ano: estado.ano, mes: estado.mes };
   const mesAnterior = deslocarMes(mes, -1);
-  const comparacao = compararMeses(acoes.lancamentosDoMes(), repositorio.obterMes(mesAnterior.ano, mesAnterior.mes));
-  painelComparacao.renderizar({ mes, mesAnterior, comparacao });
+  const doMesAnterior = lancamentosDoIntervalo(repositorio.obterMes(mesAnterior.ano, mesAnterior.mes), intervaloAberto(mesAnterior));
+  painelComparacao.renderizar({
+    mes, mesAnterior, ...abasDoPeriodoAberto(), comparacao: compararMeses(lancamentosDoPeriodoAberto(), doMesAnterior),
+  });
 }
 
 function renderizarPorFonte() {
-  const { ano, mes, visaoPorFonte: visao } = estado;
-  const mesesDoAno = repositorio.obterAno(ano);
-  const lancamentos = visao === VISAO.ANO ? mesesDoAno.flat() : mesesDoAno[mes];
+  const { ano, mes, porFonteNoAno } = estado;
+  const { periodos, periodo } = abasDoPeriodoAberto();
+  const lancamentos = porFonteNoAno ? repositorio.obterAno(ano).flat() : lancamentosDoPeriodoAberto();
   painelPorFonte.renderizar({
-    visao, ano, mes, totais: totalizar(lancamentos), fontes: detalharPorFonte(lancamentos), sobraAnterior: sobraAnteriorPorFonte(mesesDoAno, mes),
+    visao: porFonteNoAno ? VISAO_DO_ANO : periodo, periodos, ano, mes, totais: totalizar(lancamentos), fontes: detalharPorFonte(lancamentos),
   });
 }
 
 function renderizarGrafico() {
-  const lancamentos = acoes.lancamentosDoMes();
+  const lancamentos = lancamentosDoPeriodoAberto();
   const resumo = resumirGastosPorCategoria(lancamentos);
-  painelGrafico.renderizar({ ano: estado.ano, mes: estado.mes, resumo, regra: compararCom503020(resumo, totalizar(lancamentos).recebido) });
+  painelGrafico.renderizar({
+    ano: estado.ano, mes: estado.mes, ...abasDoPeriodoAberto(), resumo, regra: compararCom503020(resumo, totalizar(lancamentos).recebido),
+  });
+}
+
+/** Os 12 meses ou as 24 quinzenas do ano, conforme a visão escolhida. */
+function anoEmPeriodos(ano) {
+  return dividirAnoEmPeriodos(repositorio.obterAno(ano), modoDeControle(), ano);
 }
 
 /** Só entram na comparação anos que já têm lançamentos no aparelho: consultar não cria o ano. */
@@ -655,24 +687,27 @@ function renderizarEvolucao() {
     .filter((anoSalvo) => anoSalvo !== ano);
   const anoPretendido = estado.anoComparado === ANO_ANTERIOR ? ano - 1 : estado.anoComparado;
   const anoComparado = anosParaComparar.includes(anoPretendido) ? anoPretendido : undefined;
-  const gastosPorMes = (anoConsultado) => repositorio.obterAno(anoConsultado).map((lancamentos) => totalizar(lancamentos).gasto);
+  const gastosPorPeriodo = (anoConsultado) => anoEmPeriodos(anoConsultado).map(({ lancamentos }) => totalizar(lancamentos).gasto);
+  const periodos = anoEmPeriodos(ano);
   const evolucao = resumirEvolucaoDosGastos({
-    gastosDoAno: gastosPorMes(ano),
-    gastosDoAnoComparado: anoComparado === undefined ? undefined : gastosPorMes(anoComparado),
-    gastoDoDezembroAnterior: repositorio.existeAnoSalvo(ano - 1) ? gastosPorMes(ano - 1)[DEZEMBRO] : undefined,
+    gastosDoAno: gastosPorPeriodo(ano),
+    gastosDoAnoComparado: anoComparado === undefined ? undefined : gastosPorPeriodo(anoComparado),
+    gastosDoDezembroAnterior: repositorio.existeAnoSalvo(ano - 1) ? gastosPorPeriodo(ano - 1).slice(-periodos.length / MESES_NO_ANO) : undefined,
   });
-  painelEvolucao.renderizar({ ano, anoComparado, anosParaComparar, evolucao, inflacao: inflacaoDaComparacao(ano, anoComparado, gastosPorMes) });
+  painelEvolucao.renderizar({
+    ano, anoComparado, anosParaComparar, periodos, evolucao, inflacao: inflacaoDaComparacao(ano, anoComparado, gastosPorPeriodo),
+  });
 }
 
 /**
  * Comparando com um ano mais antigo, em real: o ano comparado também aparece corrigido pelo IPCA,
  * para separar o que é gasto a mais do que é só preço subindo.
  */
-function inflacaoDaComparacao(ano, anoComparado, gastosPorMes) {
+function inflacaoDaComparacao(ano, anoComparado, gastosPorPeriodo) {
   if (anoComparado === undefined || preferencias.obter().moeda !== MOEDA_DO_IPCA) return undefined;
   const inflacao = inflacaoEntreAnos(anoComparado, ano);
   if (!inflacao) return undefined;
-  const corrigidos = corrigirPelaInflacao(gastosPorMes(anoComparado), inflacao);
+  const corrigidos = corrigirPelaInflacao(gastosPorPeriodo(anoComparado), inflacao);
   return { ...inflacao, gastosCorrigidos: corrigidos, totalCorrigidoCentavos: corrigidos.reduce((soma, valor) => soma + valor, 0) };
 }
 
@@ -695,12 +730,13 @@ function deslocarAnoDoPainel(deslocamento) {
 }
 
 function renderizarPainelAnual() {
-  const lancamentosPorMes = repositorio.obterAno(estado.anoDoPainel);
-  const resumo = resumirAno(lancamentosPorMes);
-  const gastosPorCategoria = resumirGastosPorCategoria(lancamentosPorMes.flat());
+  const periodos = anoEmPeriodos(estado.anoDoPainel);
+  const lancamentosDoAno = periodos.flatMap(({ lancamentos }) => lancamentos);
+  const resumo = resumirAno(periodos.map(({ lancamentos }) => lancamentos));
+  const gastosPorCategoria = resumirGastosPorCategoria(lancamentosDoAno);
   painelAnual.renderizar({
-    ano: estado.anoDoPainel, resumo, gastosPorCategoria, regra: compararCom503020(gastosPorCategoria, resumo.recebido),
-    saldosPorFonte: totalizarPorFonte(lancamentosPorMes.flat()),
+    ano: estado.anoDoPainel, periodos, resumo, gastosPorCategoria, regra: compararCom503020(gastosPorCategoria, resumo.recebido),
+    saldosPorFonte: totalizarPorFonte(lancamentosDoAno),
   });
 }
 
@@ -811,8 +847,14 @@ function deslocarMesAberto(deslocamento) {
   mudarMes(deslocarMes(estado, deslocamento));
 }
 
+function trocarVisaoPorFonte(visao) {
+  estado.porFonteNoAno = visao === VISAO_DO_ANO;
+  if (!estado.porFonteNoAno) estado.periodo = visao;
+  navegacao.renderizarTelaAtual();
+}
+
 function deslocarPeriodoPorFonte(deslocamento) {
-  if (estado.visaoPorFonte === VISAO.ANO) return mudarMes({ ano: estado.ano + deslocamento });
+  if (estado.porFonteNoAno) return mudarMes({ ano: estado.ano + deslocamento });
   deslocarMesAberto(deslocamento);
 }
 

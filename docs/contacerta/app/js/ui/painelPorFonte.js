@@ -1,12 +1,17 @@
 import { temVariasFontes } from '../dominio/fontes.js';
+import { PERIODO } from '../dominio/orcamento.js';
+import { TITULO_DO_PERIODO } from './abasDasQuinzenas.js';
 import { cabecalhoDePeriodo, ouvirTrocaDePeriodo } from './cabecalhoDePeriodo.js';
 import { escaparHtml } from './formatacao.js';
 import { nomeDaFonte } from './nomesDasFontes.js';
 
-export const VISAO = Object.freeze({ MES: 'mes', ANO: 'ano' });
+/** Além dos períodos do mês (o mês inteiro ou as duas quinzenas), o relatório mostra o ano. */
+export const VISAO_DO_ANO = 'ano';
+
+const TITULO_DA_VISAO = { ...TITULO_DO_PERIODO, [PERIODO.MES_INTEIRO]: 'porFonte.mes', [VISAO_DO_ANO]: 'porFonte.ano' };
 
 /**
- * Relatório "Recebimentos e gastos por fonte", do mês ou do ano: os totais e um cartão por fonte, com o saldo, barras de
+ * Relatório "Recebimentos e gastos por fonte", do período (mês ou quinzena) ou do ano: os totais e um cartão por fonte, com o saldo, barras de
  * recebido, gasto e guardado (na mesma escala em todos os cartões) e, ao tocar, o que foi somado.
  * Só com o salário no cadastro, convida a cadastrar outras fontes.
  */
@@ -19,15 +24,15 @@ export function criarPainelPorFonte(container, { local, aoTrocarPeriodo, aoTroca
   });
 
   /**
-   * @param {{ visao: string, ano: number, mes: number, totais: object, fontes: object[], sobraAnterior: Record<string, number> }} dados
-   *   `fontes` vem de `detalharPorFonte`; `sobraAnterior`, em centavos por fonte, só faz sentido na visão do mês
+   * @param {{ visao: string, periodos: string[], ano: number, mes: number, totais: object, fontes: object[] }} dados
+   *   `periodos` são os do mês na visão escolhida, um por aba antes do ano; `visao`, a aba aberta; `fontes` vem de `detalharPorFonte`
    */
-  function renderizar({ visao, ano, mes, totais, fontes, sobraAnterior }) {
+  function renderizar({ visao, periodos, ano, mes, totais, fontes }) {
     const { t } = local;
     const maiorValor = Math.max(...fontes.flatMap(({ recebido, gasto, guardado }) => [recebido, gasto, guardado]));
-    const ehDoAno = visao === VISAO.ANO;
+    const ehDoAno = visao === VISAO_DO_ANO;
     container.innerHTML = `
-      ${abasDaVisao(visao, t)}
+      ${abasDaVisao([...periodos, VISAO_DO_ANO], visao, t)}
       ${cabecalhoDePeriodo({
         titulo: ehDoAno ? String(ano) : local.mesEAno({ ano, mes }),
         rotuloAnterior: t(ehDoAno ? 'periodo.anoAnterior' : 'periodo.mesAnterior'),
@@ -35,18 +40,18 @@ export function criarPainelPorFonte(container, { local, aoTrocarPeriodo, aoTroca
       })}
       ${cartaoDosTotais(totais, local)}
       ${temVariasFontes() ? '' : conviteParaCadastrar(t)}
-      ${fontes.map((fonte) => cartaoDaFonte(fonte, { maiorValor, sobraAnterior: ehDoAno ? 0 : sobraAnterior[fonte.fonte] ?? 0 }, local)).join('')}`;
+      ${fontes.map((fonte) => cartaoDaFonte(fonte, maiorValor, local)).join('')}`;
   }
 
   return { renderizar };
 }
 
-function abasDaVisao(aberta, t) {
+function abasDaVisao(visoes, aberta, t) {
   return `
     <div class="abas-quinzena" role="tablist" aria-label="${t('porFonte.periodo')}">
-      ${Object.values(VISAO).map((visao) => `
-        <button type="button" class="aba-quinzena" role="tab" aria-selected="${visao === aberta}" data-visao="${visao}">
-          <span class="aba-quinzena__titulo">${t(`porFonte.${visao}`)}</span>
+      ${visoes.map((visao) => `
+        <button type="button" class="aba-quinzena aba-quinzena--simples" role="tab" aria-selected="${visao === aberta}" data-visao="${visao}">
+          <span class="aba-quinzena__titulo">${t(TITULO_DA_VISAO[visao])}</span>
         </button>`).join('')}
     </div>`;
 }
@@ -72,7 +77,7 @@ function conviteParaCadastrar(t) {
       </section>`;
 }
 
-function cartaoDaFonte({ fonte, recebido, gasto, guardado, saldo, recebimentos, gastos, guardados }, { maiorValor, sobraAnterior }, local) {
+function cartaoDaFonte({ fonte, recebido, gasto, guardado, saldo, recebimentos, gastos, guardados }, maiorValor, local) {
   const { t, formatarMoeda } = local;
   const temMovimento = recebido + gasto + guardado > 0;
   const barra = (tipo, centavos) => `
@@ -92,8 +97,6 @@ function cartaoDaFonte({ fonte, recebido, gasto, guardado, saldo, recebimentos, 
           ${barra('gasto', gasto)}
           ${guardado > 0 ? barra('guardado', guardado) : ''}
         </ul>` : `<p class="lista-vazia">${t('porFonte.semMovimento')}</p>`}
-        ${sobraAnterior === 0 ? '' : `
-        <p class="por-fonte__acumulado">${t('fontes.comMesesAnteriores')} <strong class="${classeDeNegativo(saldo + sobraAnterior)}">${formatarMoeda(saldo + sobraAnterior)}</strong></p>`}
         ${temMovimento ? `
         <details class="por-fonte__detalhes">
           <summary>${t('porFonte.verLancamentos')}</summary>

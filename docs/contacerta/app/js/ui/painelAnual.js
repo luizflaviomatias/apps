@@ -1,3 +1,5 @@
+import { MESES_NO_ANO } from '../dominio/orcamento.js';
+import { nomeNoAno } from './abasDasQuinzenas.js';
 import { cabecalhoDePeriodo, ouvirTrocaDePeriodo } from './cabecalhoDePeriodo.js';
 import { escaparHtml } from './formatacao.js';
 import { cartoesDosGrupos } from './gastosPorGrupo.js';
@@ -5,14 +7,16 @@ import { cartaoDaRegra503020 } from './regra503020.js';
 import { cartaoDoSaldoPorFonte, saldoPorFonteEstaAberto } from './saldoPorFonte.js';
 
 /**
- * Aba anual em "big numbers", com os gastos do ano por grupo e categoria, por mês e por descrição.
+ * Aba anual em "big numbers", com os gastos do ano por grupo e categoria, por mês (ou quinzena) e por descrição.
  * Dinheiro guardado aparece à parte (não é gasto), e o que já saiu (marcado como pago) separado do previsto.
  */
 export function criarPainelAnual(container, { local, aoTrocarAno }) {
   ouvirTrocaDePeriodo(container, aoTrocarAno);
 
-  function renderizar({ ano, resumo, gastosPorCategoria, regra, saldosPorFonte = [] }) {
+  /** `periodos`: os 12 meses ou as 24 quinzenas, na ordem de `resumo.gastosPorPeriodo` */
+  function renderizar({ ano, periodos, resumo, gastosPorCategoria, regra, saldosPorFonte = [] }) {
     const { t, formatarMoeda } = local;
+    const ehQuinzenal = periodos.length > MESES_NO_ANO;
     const linhaDeResumo = (rotulo, centavos, percentual) => {
       const complemento = percentual === undefined ? '' : `<small>${percentual}%</small>`;
       return `<li><span>${escaparHtml(rotulo)}</span><span>${complemento} ${formatarMoeda(centavos)}</span></li>`;
@@ -28,7 +32,7 @@ export function criarPainelAnual(container, { local, aoTrocarAno }) {
         ${numeroGrande(t('anual.saldo'), formatarMoeda(resumo.saldo), resumo.saldo < 0 ? 'negativo' : 'positivo')}
         ${numeroGrande(t('anual.jaSaiu'), formatarMoeda(resumo.jaSaiu), '', t('anual.jaSaiu.detalhe'))}
         ${numeroGrande(t('anual.previsto'), formatarMoeda(resumo.previsto), '', t('anual.previsto.detalhe'))}
-        ${numeroGrande(t('anual.media'), formatarMoeda(resumo.mediaMensalDeGasto))}
+        ${numeroGrande(t(ehQuinzenal ? 'anual.mediaPorQuinzena' : 'anual.media'), formatarMoeda(resumo.mediaDeGasto))}
         ${numeroGrande(t('anual.rendaComprometida'), `${resumo.percentualComprometido}%`)}
         ${numeroGrande(t('anual.maiorGasto'), formatarMoeda(resumo.maiorCategoria.totalCentavos), '', resumo.maiorCategoria.descricao)}
       </div>
@@ -38,9 +42,9 @@ export function criarPainelAnual(container, { local, aoTrocarAno }) {
       <h3 class="titulo-de-secao">${t('anual.gastosPorCategoria')}</h3>
       ${cartoesDosGrupos(gastosPorCategoria, local)}`}
       <section class="cartao">
-        <h3>${t('anual.gastosPorMes')}</h3>
+        <h3>${t(ehQuinzenal ? 'anual.gastosPorQuinzena' : 'anual.gastosPorMes')}</h3>
         <ul class="lista-resumo">
-          ${resumo.gastosPorMes.map((gasto, mes) => linhaDeResumo(local.nomeDoMes(mes), gasto)).join('')}
+          ${periodos.map(({ mes, periodo }, indice) => linhaDeResumo(nomeNoAno(periodo, local.nomeDoMes(mes), t), resumo.gastosPorPeriodo[indice])).join('')}
         </ul>
       </section>
       <section class="cartao">

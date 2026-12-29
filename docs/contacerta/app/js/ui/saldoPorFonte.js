@@ -4,7 +4,7 @@ import { nomeDaFonte } from './nomesDasFontes.js';
 
 /**
  * Cartão "Saldo por fonte" dos resumos: fechado até a pessoa tocar. Só aparece com mais de uma fonte no cadastro.
- * @param {Array<{ fonte: string, recebido: number, gasto: number, guardado: number, saldo: number, anterior?: number }>} saldos
+ * @param {Array<{ fonte: string, recebido: number, gasto: number, guardado: number, saldo: number }>} saldos
  */
 export function cartaoDoSaldoPorFonte(saldos, local, { aberto }) {
   if (!temVariasFontes()) return '';
@@ -29,10 +29,9 @@ export function atualizarSaldoPorFonte(container, saldos, local) {
 function linhasDoSaldoPorFonte(saldos, local) {
   const { t, formatarMoeda } = local;
   const valor = (centavos) => `<strong class="${centavos < 0 ? 'valor--negativo' : ''}">${formatarMoeda(centavos)}</strong>`;
-  return saldos.map(({ fonte, recebido, gasto, guardado, saldo, anterior = 0 }) => `
+  return saldos.map(({ fonte, recebido, gasto, guardado, saldo }) => `
     <li data-fonte="${escaparHtml(fonte)}">
       <span class="saldo-por-fonte__topo"><span>${escaparHtml(nomeDaFonte(local, fonte))}</span>${valor(saldo)}</span>
       <small>${t('fontes.detalheDoSaldo', { recebido: formatarMoeda(recebido), gasto: formatarMoeda(gasto), guardado: formatarMoeda(guardado) })}</small>
-      ${anterior === 0 ? '' : `<small>${t('fontes.comMesesAnteriores')} ${valor(saldo + anterior)}</small>`}
     </li>`).join('');
 }

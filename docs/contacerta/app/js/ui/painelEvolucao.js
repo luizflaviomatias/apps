@@ -1,3 +1,5 @@
+import { MESES_NO_ANO } from '../dominio/orcamento.js';
+import { nomeNoAno } from './abasDasQuinzenas.js';
 import { cabecalhoDePeriodo, ouvirTrocaDePeriodo } from './cabecalhoDePeriodo.js';
 import { descreverDiferenca } from './diferenca.js';
 
@@ -10,9 +12,9 @@ const TOPO_DA_ESCALA_SEM_GASTOS = 100;
 const SEM_COMPARACAO = '';
 
 /**
- * Relatório "Evolução dos gastos": linha com o gasto de cada mês do ano e a tabela mês a mês, com a diferença
- * para o mês anterior. Em "Comparar com", a pessoa escolhe outro ano que tenha lançamentos: ele entra como
- * segunda linha no gráfico e como coluna na tabela (mesmo mês daquele ano). Avisa `aoEscolherAnoComparado(ano)`,
+ * Relatório "Evolução dos gastos": linha com o gasto de cada mês (ou quinzena) do ano e a tabela com os mesmos valores, com a
+ * diferença para o mês anterior (na quinzena, para a mesma quinzena dele). Em "Comparar com", a pessoa escolhe outro ano que tenha lançamentos: ele entra como
+ * segunda linha no gráfico e como coluna na tabela (mesmo mês ou quinzena daquele ano). Avisa `aoEscolherAnoComparado(ano)`,
  * com `undefined` para "Não comparar".
  * Com `inflacao` (ano comparado mais antigo, em real), o ano comparado aparece também corrigido pelo IPCA:
  * uma terceira linha tracejada no gráfico e a diferença "descontada a inflação" no resumo.
@@ -25,10 +27,10 @@ export function criarPainelEvolucao(container, { local, aoTrocarAno, aoEscolherA
   });
 
   /**
-   * @param {{ ano: number, anoComparado?: number, anosParaComparar: number[],
+   * @param {{ ano: number, anoComparado?: number, anosParaComparar: number[], periodos: Array<{ mes: number, periodo: string }>,
    *           evolucao: ReturnType<import('../dominio/evolucaoDeGastos.js').resumirEvolucaoDosGastos> }} dados
    */
-  function renderizar({ ano, anoComparado, anosParaComparar, evolucao, inflacao }) {
+  function renderizar({ ano, anoComparado, anosParaComparar, periodos, evolucao, inflacao }) {
     const { t } = local;
     container.innerHTML = `
       ${cabecalhoDePeriodo({
@@ -38,9 +40,9 @@ export function criarPainelEvolucao(container, { local, aoTrocarAno, aoEscolherA
       <section class="cartao grafico-evolucao">
         ${escolhaDoAnoComparado(anoComparado, anosParaComparar, t)}
         ${anoComparado === undefined ? '' : legenda(ano, anoComparado, inflacao, t)}
-        ${graficoDeLinhas(ano, evolucao, local, inflacao)}
+        ${graficoDeLinhas(ano, periodos, evolucao, local, inflacao)}
       </section>
-      ${tabelaMesAMes(anoComparado, evolucao, local)}`;
+      ${tabelaPorPeriodo(anoComparado, periodos, evolucao, local)}`;
   }
 
   return { renderizar };
@@ -94,33 +96,34 @@ function legenda(ano, anoComparado, inflacao, t) {
     </ul>`;
 }
 
-function graficoDeLinhas(ano, { meses, maiorGastoCentavos, totalDoAnoComparadoCentavos }, local, inflacao) {
+function graficoDeLinhas(ano, periodos, { periodos: gastos, maiorGastoCentavos, totalDoAnoComparadoCentavos }, local, inflacao) {
   const comparando = totalDoAnoComparadoCentavos !== undefined;
   const topo = topoDaEscala(Math.max(maiorGastoCentavos, ...(inflacao?.gastosCorrigidos ?? [])));
   const larguraUtil = LARGURA - AREA.esquerda - AREA.direita;
   const alturaUtil = ALTURA - AREA.topo - AREA.base;
-  const x = (mes) => AREA.esquerda + (larguraUtil * mes) / (meses.length - 1);
+  const x = (indice) => AREA.esquerda + (larguraUtil * indice) / (gastos.length - 1);
   const y = (centavos) => AREA.topo + alturaUtil * (1 - centavos / topo);
-  const pontos = (valorDoMes) => meses.map((mes) => `${x(mes.mes).toFixed(1)},${y(valorDoMes(mes)).toFixed(1)}`).join(' ');
+  const pontos = (valores) => valores.map((centavos, indice) => `${x(indice).toFixed(1)},${y(centavos).toFixed(1)}`).join(' ');
 
   const linhasDoEixo = Array.from({ length: DIVISOES_DO_EIXO + 1 }, (_, divisao) => (topo * divisao) / DIVISOES_DO_EIXO)
     .map((centavos) => `
       <line class="grafico-evolucao__grade" x1="${AREA.esquerda}" x2="${LARGURA - AREA.direita}" y1="${y(centavos)}" y2="${y(centavos)}"/>
       <text class="grafico-evolucao__rotulo" x="${AREA.esquerda - 6}" y="${y(centavos) + 3}" text-anchor="end">${local.formatarMoedaResumida(centavos)}</text>`);
-  const nomesDosMeses = meses.map(({ mes }) => `
-      <text class="grafico-evolucao__rotulo" x="${x(mes).toFixed(1)}" y="${ALTURA - 6}" text-anchor="middle">${local.nomeAbreviadoDoMes(mes)}</text>`);
-  const marcadores = meses.map((mes) => `
-      <circle class="grafico-evolucao__ponto" cx="${x(mes.mes).toFixed(1)}" cy="${y(mes.gastoCentavos).toFixed(1)}" r="3.5">
-        <title>${local.nomeDoMes(mes.mes)} ${ano}: ${local.formatarMoeda(mes.gastoCentavos)}</title>
+  const periodosPorMes = gastos.length / MESES_NO_ANO;
+  const nomesDosMeses = Array.from({ length: MESES_NO_ANO }, (_, mes) => `
+      <text class="grafico-evolucao__rotulo" x="${x(mes * periodosPorMes).toFixed(1)}" y="${ALTURA - 6}" text-anchor="middle">${local.nomeAbreviadoDoMes(mes)}</text>`);
+  const marcadores = gastos.map(({ gastoCentavos }, indice) => `
+      <circle class="grafico-evolucao__ponto" cx="${x(indice).toFixed(1)}" cy="${y(gastoCentavos).toFixed(1)}" r="3.5">
+        <title>${nomeNoAno(periodos[indice].periodo, `${local.nomeDoMes(periodos[indice].mes)} ${ano}`, local.t)}: ${local.formatarMoeda(gastoCentavos)}</title>
       </circle>`);
 
   return `
     <svg viewBox="0 0 ${LARGURA} ${ALTURA}" role="img" aria-label="${local.t('evolucao.grafico', { ano })}">
       ${linhasDoEixo.join('')}
       ${nomesDosMeses.join('')}
-      ${comparando ? `<polyline class="grafico-evolucao__linha grafico-evolucao__linha--comparado" points="${pontos((mes) => mes.gastoNoAnoComparadoCentavos)}"/>` : ''}
-      ${comparando && inflacao ? `<polyline class="grafico-evolucao__linha grafico-evolucao__linha--corrigido" points="${pontos((mes) => inflacao.gastosCorrigidos[mes.mes])}"/>` : ''}
-      <polyline class="grafico-evolucao__linha grafico-evolucao__linha--atual" points="${pontos((mes) => mes.gastoCentavos)}"/>
+      ${comparando ? `<polyline class="grafico-evolucao__linha grafico-evolucao__linha--comparado" points="${pontos(gastos.map(({ gastoNoAnoComparadoCentavos }) => gastoNoAnoComparadoCentavos))}"/>` : ''}
+      ${comparando && inflacao ? `<polyline class="grafico-evolucao__linha grafico-evolucao__linha--corrigido" points="${pontos(inflacao.gastosCorrigidos)}"/>` : ''}
+      <polyline class="grafico-evolucao__linha grafico-evolucao__linha--atual" points="${pontos(gastos.map(({ gastoCentavos }) => gastoCentavos))}"/>
       ${marcadores.join('')}
     </svg>`;
 }
@@ -132,26 +135,27 @@ function topoDaEscala(maiorCentavos) {
   return grandeza * PASSOS_DA_ESCALA.find((passo) => passo * grandeza >= maiorCentavos);
 }
 
-function tabelaMesAMes(anoComparado, { meses }, local) {
+function tabelaPorPeriodo(anoComparado, periodos, { periodos: gastos }, local) {
   const { t } = local;
   const comparando = anoComparado !== undefined;
+  const ehQuinzenal = periodos.length > MESES_NO_ANO;
   return `
     <section class="cartao">
-      <h3>${t('evolucao.tabela')}</h3>
+      <h3>${t(ehQuinzenal ? 'evolucao.tabela.quinzenal' : 'evolucao.tabela')}</h3>
       <div class="tabela-rolavel"><table class="tabela-evolucao">
         <thead><tr>
-          <th scope="col">${t('evolucao.mes')}</th>
+          <th scope="col">${t(ehQuinzenal ? 'evolucao.quinzena' : 'evolucao.mes')}</th>
           <th scope="col">${t('evolucao.gasto')}</th>
           <th scope="col">${t('evolucao.contraMesAnterior')}</th>
           ${comparando ? `<th scope="col">${t('evolucao.contraAno', { ano: anoComparado })}</th>` : ''}
         </tr></thead>
         <tbody>
-          ${meses.map((mes) => `
+          ${gastos.map((gasto, indice) => `
           <tr>
-            <th scope="row">${local.nomeAbreviadoDoMes(mes.mes)}</th>
-            <td>${local.formatarMoeda(mes.gastoCentavos)}</td>
-            ${celulaDeDiferenca(mes.diferencaDoMesAnteriorCentavos, local)}
-            ${comparando ? celulaDeDiferenca(mes.diferencaDoAnoComparadoCentavos, local) : ''}
+            <th scope="row">${nomeNoAno(periodos[indice].periodo, local.nomeAbreviadoDoMes(periodos[indice].mes), t)}</th>
+            <td>${local.formatarMoeda(gasto.gastoCentavos)}</td>
+            ${celulaDeDiferenca(gasto.diferencaDoMesAnteriorCentavos, local)}
+            ${comparando ? celulaDeDiferenca(gasto.diferencaDoAnoComparadoCentavos, local) : ''}
           </tr>`).join('')}
         </tbody>
       </table></div>

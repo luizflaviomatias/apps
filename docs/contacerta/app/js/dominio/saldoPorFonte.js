@@ -11,15 +11,6 @@ export function totalizarPorFonte(lancamentos) {
 }
 
 /**
- * O que sobrou (ou faltou) em cada fonte nos meses do ano antes de `mes`.
- * @param {Array<Array>} lancamentosPorMes - 12 listas, de janeiro (0) a dezembro (11).
- * @returns {Record<string, number>} centavos por id de fonte
- */
-export function sobraAnteriorPorFonte(lancamentosPorMes, mes) {
-  return Object.fromEntries(totalizarPorFonte(lancamentosPorMes.slice(0, mes).flat()).map(({ fonte, saldo }) => [fonte, saldo]));
-}
-
-/**
  * O que está por trás do saldo de cada fonte: os totais e, somado por descrição do maior para o menor, o que entrou,
  * o que foi gasto e o que foi guardado.
  * @returns {Array<{ fonte: string, recebido: number, gasto: number, guardado: number, saldo: number,

@@ -260,7 +260,7 @@ button:disabled { cursor: default; }
 
 /* Abas das quinzenas */
 .abas-quinzena {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 12px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 12px;
   padding: 4px; border-radius: var(--raio); background: var(--campo); border: 1px solid var(--borda);
 }
 .aba-quinzena {
@@ -268,6 +268,7 @@ button:disabled { cursor: default; }
   min-height: 60px; padding: 8px 6px; border: 0; border-radius: var(--raio-pequeno);
   background: transparent; color: var(--texto-suave);
 }
+.aba-quinzena--simples { min-height: var(--toque); justify-content: center; }
 .aba-quinzena__titulo { font-weight: 700; font-size: 1.05rem; }
 .aba-quinzena__saldo { font-size: .85rem; }
 .aba-quinzena__saldo strong { font-variant-numeric: tabular-nums; }
@@ -346,6 +347,11 @@ button:disabled { cursor: default; }
 
 /* Linhas de lançamento */
 .lista-lancamentos { list-style: none; margin: 0; padding: 0; }
+.gastos-da-fonte + .gastos-da-fonte { margin-top: 14px; }
+.gastos-da-fonte__topo { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 4px; font-size: .95rem; }
+.gastos-da-fonte__topo .icone { flex: none; width: 18px; height: 18px; color: var(--texto-suave); }
+.gastos-da-fonte__topo span { min-width: 0; overflow-wrap: anywhere; }
+.gastos-da-fonte__topo strong { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lancamento {
   display: grid; gap: 2px 8px; align-items: center;
   grid-template-columns: var(--largura-do-marcador) 1fr 104px 44px;
@@ -493,7 +499,6 @@ button:disabled { cursor: default; }
 .resumo-mes--do-topo .total__valor { white-space: nowrap; }
 .total--principal .total__valor { font-size: 2rem; line-height: 1.15; }
 .resumo-mes__linha { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; }
-.resumo-mes__linha--acumulado { padding-top: 10px; border-top: 1px solid rgb(255 255 255 / .25); }
 
 /* Saldo por fonte de recebimento */
 .saldo-por-fonte { padding: 4px 16px; }
@@ -504,7 +509,6 @@ button:disabled { cursor: default; }
 .saldo-por-fonte__topo span { min-width: 0; overflow-wrap: anywhere; }
 .saldo-por-fonte__lista small { color: var(--texto-suave); font-size: .85rem; }
 
-.aba-quinzena[data-visao] { min-height: var(--toque); justify-content: center; }
 /* Relatório por fonte: barras na mesma escala em todos os cartões */
 .por-fonte__topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .por-fonte__topo h3 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
@@ -517,8 +521,6 @@ button:disabled { cursor: default; }
 .por-fonte__linha--guardado { --cor-da-barra: var(--grafico-basico); }
 .por-fonte__barra { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: var(--campo); overflow: hidden; }
 .por-fonte__barra span { display: block; height: 100%; border-radius: inherit; background: var(--cor-da-barra); }
-.por-fonte__acumulado { margin: 12px 0 0; font-size: .9rem; color: var(--texto-suave); }
-.por-fonte__acumulado strong:not(.valor--negativo) { color: var(--texto); }
 .por-fonte__detalhes { margin-top: 6px; }
 .por-fonte__detalhes summary { display: list-item; padding: 12px 0; cursor: pointer; color: var(--marca-texto); font-weight: 600; }
 .por-fonte__detalhes h4 { margin: 10px 0 4px; font-size: .9rem; }
@@ -995,7 +997,6 @@ html[data-bloqueado] .tela-bloqueio {
 
 /* 3.16.0: guardado, sobra que passa adiante, parcelas e contas fixas */
 [data-total$="-guardado"] { color: var(--grafico-futuro); }
-.quinzena__rodape .total:has([data-total$="-sobra"]) { grid-column: 1 / -1; }
 .marca-repeticao { font-size: .78rem; color: var(--texto-suave); }
 .dialogo .opcao-marcar { flex-direction: row; align-items: center; gap: 10px; font-weight: 600; }
 .dialogo .opcao-marcar input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--marca); }
